@@ -3,18 +3,301 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>The Devil's Advocate</title>
-    <link rel="stylesheet" href="/css/styles.css" />
+    <meta
+      name="description"
+      content="The Devil's Advocate is an AI debate partner that challenges your opinions, surfaces hidden assumptions, and argues back in good faith."
+    />
+    <title>The Devil's Advocate — An AI That Refuses to Agree</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
-    <main class="page">
-      <h1>The Devil's Advocate</h1>
-      <p class="tagline">An AI That Refuses to Agree.</p>
-      <p class="welcome">
-        Welcome! This is the starting point for a debate partner that will
-        challenge your opinions, question your assumptions, and push your
-        reasoning further. The debate features are coming soon.
-      </p>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="bg-glow" aria-hidden="true"></div>
+
+    <header class="site-header" id="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="index.html" aria-label="The Devil's Advocate home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M12 3 21 20H3L12 3Z"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linejoin="round"
+              />
+              <path d="M12 9.5 16 17H8l4-7.5Z" fill="currentColor" opacity="0.55" />
+            </svg>
+          </span>
+          <span class="brand-text">The Devil's Advocate</span>
+        </a>
+
+        <nav class="nav" aria-label="Primary">
+          <a href="#features">Features</a>
+          <a href="#approach">Approach</a>
+          <a href="arena.html">Arena</a>
+        </nav>
+
+        <div class="header-actions">
+          <span class="status" id="engine-status" data-state="checking" role="status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="status-text">Checking engine…</span>
+          </span>
+          <button
+            class="menu-toggle"
+            id="menu-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="mobile-nav"
+            aria-label="Toggle navigation menu"
+          >
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile" hidden>
+        <a href="#features">Features</a>
+        <a href="#approach">Approach</a>
+        <a href="arena.html">Arena</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero container">
+        <div class="hero-content">
+          <p class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            Adversarial reasoning engine
+          </p>
+          <h1 class="hero-title">
+            An AI That <span class="accent">Refuses to Agree.</span>
+          </h1>
+          <p class="hero-lead">
+            The Devil's Advocate is a debate partner built to find the weak points
+            in your argument — surfacing hidden assumptions, exposing shaky
+            reasoning, and pressing you with the questions you would rather avoid.
+            It argues in good faith, and concedes only when you earn it.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="arena.html">Enter Argument Arena</a>
+            <a class="btn btn-secondary" href="#features">Explore Features</a>
+          </div>
+          <p class="hero-note">
+            Prototype interface · Arena responses are simulated, not AI-generated.
+          </p>
+        </div>
+
+        <aside class="arena-preview" aria-label="Sample debate preview">
+          <div class="preview-head">
+            <span class="preview-label">Debate preview</span>
+            <span class="preview-tag">Sample</span>
+          </div>
+
+          <div class="preview-thread">
+            <div class="turn turn-user">
+              <span class="turn-role">You</span>
+              <p>Remote work always makes teams less productive.</p>
+            </div>
+            <div class="turn turn-advocate">
+              <span class="turn-role">Advocate</span>
+              <p>
+                That is a sweeping claim. Is the drop universal — or limited to
+                specific teams, tasks, and time zones?
+              </p>
+            </div>
+          </div>
+
+          <div class="preview-signals">
+            <span class="signal signal-blue">Assumption flagged</span>
+            <span class="signal signal-crimson">Unsupported generalization</span>
+          </div>
+
+          <p class="preview-foot">
+            “Always” is doing a lot of the work here. What evidence would change
+            your mind?
+          </p>
+        </aside>
+      </section>
+
+      <section class="capabilities" aria-label="Core capabilities">
+        <div class="container">
+          <ul class="cap-list">
+            <li>Hidden assumptions</li>
+            <li>Socratic questioning</li>
+            <li>Counterarguments</li>
+            <li>Logical weaknesses</li>
+            <li>Adaptive disagreement</li>
+            <li>Final debate report</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="features container" id="features">
+        <div class="section-head">
+          <div>
+            <p class="section-eyebrow">Capabilities</p>
+            <h2 class="section-title">Built to pressure-test your thinking.</h2>
+          </div>
+          <p class="section-desc">
+            Every debate is structured to attack the reasoning, not the person.
+            No flattery, no filler — just the questions that make an argument
+            stronger or expose that it cannot hold.
+          </p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-index">01</span>
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="1.7" />
+                <path
+                  d="M12 2v3M12 19v3M2 12h3M19 12h3"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                />
+                <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+              </svg>
+            </span>
+            <h3>Challenge Assumptions</h3>
+            <p>
+              Surface the beliefs an argument quietly depends on, so you can see
+              exactly what is carrying the conclusion.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <span class="feature-index">02</span>
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M12 3.5 21.5 20H2.5L12 3.5Z"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M12 9.5v4.5"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                />
+                <circle cx="12" cy="17" r="1" fill="currentColor" />
+              </svg>
+            </span>
+            <h3>Detect Weak Reasoning</h3>
+            <p>
+              Flag unsupported claims, contradictions, and logical gaps before
+              they quietly become your blind spots.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <span class="feature-index">03</span>
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M4 5h11a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3H9l-5 4V5Z"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M8 10h6"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </span>
+            <h3>Generate Counterarguments</h3>
+            <p>
+              Get sharp, relevant opposition built from your own position — not
+              generic disagreement or strawmen.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="approach container" id="approach">
+        <div class="approach-head">
+          <p class="section-eyebrow">The approach</p>
+          <h2 class="section-title">A fair fight for your ideas.</h2>
+          <p class="section-desc">
+            Disagreement without hostility. The Advocate takes your position
+            seriously enough to test it properly.
+          </p>
+        </div>
+
+        <ol class="step-list">
+          <li class="step">
+            <span class="step-num">01</span>
+            <div>
+              <h3>Assess</h3>
+              <p>
+                Your claim is read closely — assumptions, evidence, and the
+                structure holding it all together.
+              </p>
+            </div>
+          </li>
+          <li class="step">
+            <span class="step-num">02</span>
+            <div>
+              <h3>Challenge</h3>
+              <p>
+                The Advocate argues back with targeted questions and
+                counterpoints — never strawmen.
+              </p>
+            </div>
+          </li>
+          <li class="step">
+            <span class="step-num">03</span>
+            <div>
+              <h3>Reflect</h3>
+              <p>
+                You get a clear report on strengths, weaknesses, and what would
+                make the argument genuinely stronger.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <section class="container" id="arena">
+        <div class="cta-panel">
+          <div>
+            <h2 class="cta-title">Ready to defend your position?</h2>
+            <p class="cta-desc">
+              The Argument Arena is where assumptions get tested. Step in, make
+              your case, and see what holds.
+            </p>
+          </div>
+          <a class="btn btn-primary" href="arena.html">Enter Argument Arena</a>
+        </div>
+      </section>
     </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <span class="brand-text">The Devil's Advocate</span>
+          <p>An AI That Refuses to Agree.</p>
+        </div>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="#features">Features</a>
+          <a href="#approach">Approach</a>
+          <a href="arena.html">Arena</a>
+        </nav>
+        <p class="footer-meta">Phase 2 · Arena prototype · © 2026</p>
+      </div>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="js/main.js" defer></script>
   </body>
 </html>

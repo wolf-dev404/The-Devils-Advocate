@@ -22,71 +22,114 @@
 
 ## 2. Current Development Phase
 
-**Phase 1 — Backend Fundamentals**
+**Phase 2 — Argument Arena UI (frontend prototype with simulated responses)**
 
-Implementation is **complete and manually verified**. Awaiting team review and
-approval before starting Phase 2 (see section 17).
+Implementation is **complete and verified**. The Arena page looks and behaves like
+the real debate workspace, but replies are generated from **local templates** — no
+AI model and no backend call. Awaiting team review and approval before Phase 3
+(real Gemini integration).
 
-A git repository now exists (initialized by the team) and is synced with
-`origin/main`. The working tree contains the new Phase 1 files as **untracked**
-changes — they have **not** been committed or pushed yet.
+Git state: the Phase 1 backend was committed as `58dd96e`. The Phase 1 UI polish
+and all Phase 2 files are **uncommitted** (awaiting review/approval). Do not commit
+or push without explicit team approval.
 
 ---
 
 ## 3. Current Task
 
-**None in progress — stop point.** Phase 1 is finished and tested. The next task
-(Phase 2) must not begin until the team approves it.
+**None in progress — stop point.** Phase 2 is finished and tested. Do not begin
+Phase 3 (AI integration) until the team approves it.
 
 ---
 
 ## 4. Overall Project Progress
 
 - **Initialization (docs + structure):** 100% complete.
-- **Phase 1 (backend fundamentals):** 100% complete and verified.
-- **MVP debate/AI features:** 0% — not started.
-- **Overall MVP:** scaffolding + a working server/landing page only.
+- **Backend fundamentals (server + health API):** 100% complete and verified.
+- **UI foundation (landing/dashboard shell):** 100% complete and verified.
+- **Argument Arena UI (simulated prototype):** 100% complete and verified.
+- **Real AI/debate engine + session store:** 0% — not started.
+- **Overall MVP:** polished two-page prototype; real AI still to be built.
 
 ---
 
 ## 5. Completed Features
 
-Phase 1 (working runtime code):
+Backend (runtime):
 
 - npm project with ES modules (`"type": "module"`) and `start` / `dev` scripts.
-- Express server (`server/index.js`) that:
-  - loads `.env` via `dotenv`,
-  - parses JSON request bodies,
-  - serves static files from `public/`,
-  - listens on `PORT` or `3000`.
+- Express server (`server/index.js`): loads `.env` via `dotenv`, parses JSON,
+  serves static files from `public/`, listens on `PORT` or `3000`.
 - Health-check endpoint `GET /api/health` returning
   `{ "status": "ok", "message": "The Devil's Advocate server is running." }`.
-- Landing page `public/index.html` with project name, tagline, and welcome text,
-  plus minimal styling in `public/css/styles.css`.
 
-Project infrastructure from Phase 0:
+Frontend — landing page (`public/index.html`):
 
-- `AGENTS.md`, `context.md`, `README.md`
-- `docs/architecture.md`, `docs/development-log.md`
-- `.gitignore`, `.env.example`
+- sticky header with brand mark, primary nav, engine-status pill, mobile menu.
+- hero with tagline, explanation, primary CTA "Enter Argument Arena",
+  secondary "Explore Features", and a static "Debate preview" card.
+- capabilities strip, three feature cards, a three-step "approach" section, a
+  closing CTA panel, and a footer.
+- Arena links (nav, hero CTA, CTA panel) now open `/arena.html`.
+- hero note and footer label clearly mark the Arena as a simulated prototype.
+
+Frontend — Argument Arena (`public/arena.html`, `public/css/arena.css`,
+`public/js/arena.js`):
+
+- full debate workspace layout: session panel + conversation + composer, with a
+  right-hand sidebar (prototype notice, session facts, tips, reset controls).
+- session header shows title, "Prototype" badge, live status text, round counter,
+  and a Reset button.
+- conversation log (`role="log"`, `aria-live="polite"`, `aria-busy` toggling)
+  with an empty state and scroll-to-latest behaviour.
+- composer: 600-char limit, 3-char minimum, live character counter, auto-growing
+  textarea, Enter to submit (Shift+Enter for newline), inline validation error.
+- simulated Advocate reply rendered as a structured card with four labelled
+  sections: **Counterargument**, **Challenged assumptions**, **Potential logical
+  weaknesses**, **Socratic question**. Template heuristics react to absolute
+  words ("always", "never", "everyone"…), normative words ("should", "must"…),
+  and numbers.
+- typing indicator ("Drafting a simulated response…"), status changes
+  ("Advocate is responding…" → "Awaiting your next argument"), and reset that
+  clears the session (including a guard so stale replies cannot reappear).
+- clear "Simulated response · Prototype" badges and footer note on every reply.
+- shared header/status pill/mobile menu/toast via deferred `js/main.js` loaded
+  before `js/arena.js` (classic scripts share a global `showToast`).
+- `public/favicon.svg` (crimson triangle mark) linked from both pages.
+
+Supporting UI:
+
+- `public/css/style.css` — design system using the required palette
+  (`#090909`, `#151515`, `#B91C2C`, `#2563EB`, `#F4F4F5`, `#A1A1AA`), responsive,
+  reduced-motion support, focus-visible styles.
+- `public/js/main.js` — progressive enhancement shell: mobile menu, header scroll
+  state, shared `showToast`, live `GET /api/health` status pill. **No AI calls.**
+- Old minimal `public/css/styles.css` was removed in Phase 1.
+
+Project infrastructure: `AGENTS.md`, `context.md`, `README.md`,
+`docs/architecture.md`, `docs/development-log.md`, `.gitignore`, `.env.example`.
 
 ---
 
 ## 6. Features Currently Being Implemented
 
-None. At the Phase 1 stop point.
+None. At the Phase 2 stop point.
 
 ---
 
-## 7. Pending Features (MVP backlog — none implemented)
+## 7. Pending Features (MVP backlog)
 
-1. Argument Arena — debate interface.
-2. Assumption Detector — identify hidden assumptions.
-3. Socratic Questioning — ask focused questions.
-4. Logical Weakness Detection — unsupported claims, contradictions, weak reasoning.
-5. Adaptive Disagreement — challenge weak arguments, concede when appropriate.
-6. Context Awareness — maintain debate history, avoid repetition.
-7. Final Debate Report — summary of strengths, weaknesses, assumptions,
+1. **Real Argument Arena backend** — replace template replies with AI-generated
+   ones (UI shell already exists).
+2. **Assumption Detector** — genuine hidden-assumption detection via the model.
+3. **Socratic Questioning** — model-generated focused questions.
+4. **Logical Weakness Detection** — unsupported claims, contradictions, weak
+   reasoning (currently heuristic placeholders only).
+5. **Adaptive Disagreement** — challenge weak arguments and concede when a point
+   is genuinely strong (not implemented at all yet).
+6. **Context Awareness** — persistent per-session history so the model avoids
+   repetition (planned in `server/sessions/`).
+7. **Final Debate Report** — summary of strengths, weaknesses, assumptions,
    concessions, and improvement suggestions.
 
 ---
@@ -110,19 +153,26 @@ project_mvp/
 │   ├── architecture.md
 │   └── development-log.md
 ├── public/
-│   ├── index.html
-│   └── css/
-│       └── styles.css
+│   ├── index.html            # landing page
+│   ├── arena.html            # Argument Arena prototype
+│   ├── favicon.svg           # crimson triangle mark
+│   ├── css/
+│   │   ├── style.css         # design system + landing styles
+│   │   └── arena.css         # Arena workspace styles
+│   └── js/
+│       ├── main.js           # shared shell + health status + showToast
+│       └── arena.js          # Arena logic + simulated responses
 └── server/
     ├── index.js              # Express entry point
     ├── routes/
     │   └── health.js         # GET /api/health
-    ├── services/             # empty placeholder (Phase 2+)
-    ├── ai/                   # empty placeholder (Phase 2+)
-    └── sessions/             # empty placeholder (Phase 2+)
+    ├── services/             # empty placeholder (Phase 3+)
+    ├── ai/                   # empty placeholder (Phase 3+)
+    └── sessions/             # empty placeholder (Phase 3+)
 ```
 
-Note: some empty folders still contain `.gitkeep` placeholder files.
+`server/services/`, `server/ai/`, `server/sessions/` still contain `.gitkeep`
+placeholders.
 
 ---
 
@@ -133,8 +183,13 @@ Note: some empty folders still contain `.gitkeep` placeholder files.
 | `package.json` | Project metadata, ES modules, `start`/`dev` scripts, deps. |
 | `server/index.js` | Creates Express app, loads env, serves `public/`, mounts routes, listens. |
 | `server/routes/health.js` | Health-check router mounted at `/api/health`. |
-| `public/index.html` | Static landing page (name, tagline, welcome). |
-| `public/css/styles.css` | Minimal styling for the landing page. |
+| `public/index.html` | Landing page structure and content; links into the Arena. |
+| `public/arena.html` | Argument Arena page structure (session, conversation, composer, sidebar). |
+| `public/css/style.css` | Palette, layout, shared components, responsive + accessibility styles. |
+| `public/css/arena.css` | Arena-specific workspace, conversation, composer, and sidebar styles. |
+| `public/js/main.js` | Shared shell: mobile menu, header scroll, health status, shared `showToast`. |
+| `public/js/arena.js` | Arena state, validation, simulated responses, typing indicator, reset. |
+| `public/favicon.svg` | Browser tab icon (also prevents a favicon 404). |
 | `AGENTS.md` | Permanent rules for all coding sessions. |
 | `context.md` | Living state doc; read first, update after milestones. |
 | `README.md` | Human-facing intro, setup, and status. |
@@ -152,36 +207,53 @@ Note: some empty folders still contain `.gitkeep` placeholder files.
 ## 10. Technology Decisions and Reasons
 
 - **Vanilla HTML/CSS/JS:** matches team skill level; no build step; simple to run.
-- **Node.js + Express:** beginner-friendly, minimal setup for a small HTTP API that
-  also serves static files. Installed **Express 5.3.0**.
-- **dotenv 18:** loads `.env` into `process.env` so secrets stay out of code and git.
-- **`node --watch`** for `npm run dev`: built into Node, gives auto-restart without
-  adding nodemon. No extra dev dependency needed.
-- **ES modules:** `"type": "module"`; consistent `import`/`export` on the backend.
-  Because ESM has no `__dirname`, `server/index.js` derives the current directory
-  with `fileURLToPath(import.meta.url)` (works on older Node versions too).
-- **Static serving:** `express.static(publicDir)` serves `index.html` at `/`.
-- **Health route in its own file** (`server/routes/health.js`) to keep route code
-  out of the entry file and match the planned architecture.
+- **Node.js + Express 5.3.0:** beginner-friendly HTTP API that also serves static
+  files.
+- **dotenv 18:** loads `.env` into `process.env` so secrets stay out of code/git.
+- **`node --watch`** for `npm run dev`: built-in auto-restart, no nodemon needed.
+- **ES modules on the backend:** `"type": "module"`; `server/index.js` derives its
+  directory with `fileURLToPath(import.meta.url)` because ESM has no `__dirname`.
+- **Classic deferred scripts in the browser:** `main.js` loads before `arena.js`
+  and shares `showToast` as a global. This avoids ES-module CORS restrictions when
+  the HTML is opened directly from disk, while working normally when served.
+- **Relative asset paths:** HTML uses `css/...`, `js/...`, and `favicon.svg` so the
+  UI renders from any static root (Express root, a subfolder, or `file://`).
+- **Two static pages, no router:** `/` (landing) and `/arena.html` (workspace)
+  with plain links. Still no framework or client-side router.
+- **Simulated responses in `arena.js`:** deliberately frontend-only templates so
+  the Arena could be built and demoed before AI integration. Every reply is
+  labelled "Simulated"/"Prototype" to avoid implying real AI processing.
+- **Design system in `style.css` + `arena.css`:** CSS custom properties encode the
+  required palette; crimson/black dominate, blue is reserved for secondary
+  sections, status, and focus outlines. No primary gradients.
+- **`main.js` is progressive enhancement:** pages work without JS; it adds the
+  mobile menu, scroll state, and live health status pill.
+- **Health status pill** calls only `GET /api/health` (non-AI) to show
+  "Engine online/offline". It does not touch any provider.
 - **Gemini behind an adapter (planned):** all provider code will live in
-  `server/ai/`; routes/services will never import a provider SDK directly.
+  `server/ai/`; routes/services never import a provider SDK directly.
 - **In-memory session store (planned):** MVP needs no database.
+- **Verification tooling:** headless Chrome via the DevTools Protocol (Node's
+  global `WebSocket`/`fetch`) was used for one-off interaction tests; nothing was
+  added to the repo.
 
 ---
 
 ## 11. API Integration Status
 
 - Gemini: **not integrated.** No AI adapter code, no real API key.
+- The Arena does **not** call the backend; it generates replies locally in the
+  browser from templates.
 - `AI_PROVIDER` and `GEMINI_API_KEY` placeholders remain in `.env.example`.
-- Only the non-AI health endpoint exists so far.
+- Only the non-AI health endpoint exists. The frontend calls it for a status pill.
 
 ---
 
 ## 12. Environment and Configuration Status (no secrets shown)
 
 - `.env.example` exists with `PORT`, `AI_PROVIDER`, `GEMINI_API_KEY` placeholders.
-- `.env` **does not exist**; it is confirmed git-ignored (`.gitignore` line `.env`).
-- `node_modules/` is git-ignored (confirmed via `git check-ignore`).
+- `.env` **does not exist**; it is git-ignored.
+- `node_modules/` is git-ignored.
 - Port defaults to `3000` when `PORT` is unset; an env var can override it.
 - Node.js used for testing: **v24.19.0**; npm **11.17.0**. Node 18+ is sufficient.
 
@@ -195,66 +267,132 @@ npm start            # start server with node server/index.js
 npm run dev          # start with node --watch (auto-restart on file changes)
 ```
 
-No test script is defined yet (`npm test` is not configured).
+Pages: `http://localhost:3000/` (landing) and
+`http://localhost:3000/arena.html` (Arena). No test script is defined yet
+(`npm test` is not configured).
 
 ---
 
 ## 14. Tests Executed and Results
 
-Manual verification on 2026-12-12 (Windows, Node v24.19.0):
+Manual + headless-browser verification on 2026-12-12 (Windows, Node v24.19.0):
 
-- `npm run dev` started successfully; stdout showed:
-  `The Devil's Advocate server is running at http://localhost:3000`.
-- `GET http://localhost:3000/` → HTTP **200**; response contained the page title
-  "The Devil's Advocate".
-- `GET http://localhost:3000/api/health` → HTTP **200** with body:
-  `{"status":"ok","message":"The Devil's Advocate server is running."}`
-- Server stderr was empty. Server was stopped afterward; port 3000 confirmed free.
-- No automated test framework yet.
+Syntax:
+
+- `node --check public/js/main.js` → OK.
+- `node --check public/js/arena.js` → OK.
+
+Server + HTTP (`npm run dev`, then terminated):
+
+- Startup stdout: `The Devil's Advocate server is running at http://localhost:3000`.
+- `GET /` → **200** `text/html`; contains `/arena.html` links; old
+  `data-arena-cta` placeholder is gone.
+- `GET /arena.html` → **200** `text/html`; contains "Argument Arena",
+  counterargument/assumptions/Socratic markers, reset control, prototype notice.
+- `GET /css/arena.css` → **200** `text/css` (~10.5 KB); contains `tone-blue` and
+  `tone-crimson`.
+- `GET /js/arena.js` → **200** `text/javascript` (~11.7 KB); uses the shared
+  global `showToast` from `main.js`.
+- `GET /js/main.js` → **200**; defines `showToast`.
+- `GET /api/health` → **200** with the exact expected body.
+- Server stderr empty; port 3000 freed after shutdown.
+
+Headless Chrome (temporary DevTools-Protocol scripts in `%TEMP%`, not in repo):
+
+- At 1280×800 and 390×844 on both pages: correct titles, `Engine online`, no
+  horizontal overflow at 390px, **no console errors, no exceptions, no failed
+  resources** (favicon included).
+- Arena interaction: initial empty state → submit 1 argument shows the user turn,
+  typing indicator, `aria-busy="true"`, status "Advocate is responding…" →
+  after the delay, 1 response card with exactly 4 labelled sections (Counterargument,
+  Challenged assumptions, Potential logical weaknesses, Socratic question),
+  `aria-busy="false"`, status "Awaiting your next argument", session title and
+  round counters updated.
+- Second submission → 2 user turns and 2 response cards (8 sections total), round
+  counter 3, side "Rounds answered" 2.
+- Reset → conversation cleared, empty state visible, title "New Debate Session",
+  round 1, side rounds 0, input re-enabled.
+
+Portability fix verification (same day, after assets were made relative and
+scripts switched to classic deferred loading):
+
+- Root cause reproduced: opening `public/arena.html` via `file://` made absolute
+  `/css` and `/js` URLs resolve to `D:/css` and `D:/js`; CSS/JS 404'd and module
+  scripts were blocked, so the page used default browser styling.
+- HTTP `/arena.html` after fix: body `rgb(9,9,9)`, panel `rgb(21,21,21)`, primary
+  button `rgb(185,28,44)`, `display:grid`; both stylesheets parsed (110 / 84
+  rules); status "Engine online"; submit/reset flow works; no console or resource
+  errors.
+- Direct `file:///.../public/arena.html` after fix: same styling and submit/reset
+  flow, status "Local preview"; no exceptions, console errors, or failed resources.
+  (Chrome reports stylesheet `cssRules` as "blocked" for local files, but the
+  styles are applied — computed values above prove it.)
+- Landing page verified over HTTP and via `file://`: styled, 3 feature cards,
+  status "Engine online" / "Local preview", no errors.
+
+Not verified programmatically: pixel-level visual polish and true cross-browser
+rendering; a quick human look on desktop and phone is still recommended.
 
 ---
 
 ## 15. Known Errors and Unresolved Issues
 
-- No automated tests; verification is manual only.
+- No automated test suite / framework; verification is manual + one-off headless
+  scripts that are not committed.
 - No `.env` file and no real Gemini key — AI work is blocked until added.
-- `npm test` is not defined (no test framework chosen yet).
-- Empty `server/services/`, `server/ai/`, `server/sessions/` still contain
-  `.gitkeep` placeholders; will be replaced when Phase 2 code is added.
-- Phase 1 files are untracked and uncommitted (awaiting review/approval).
+- Arena replies are template-based, so they can feel repetitive; this is expected
+  for Phase 2 and will be replaced in Phase 3.
+- No session persistence: reset or page reload discards the debate (by design for
+  the in-memory MVP).
+- Empty `server/services/`, `server/ai/`, `server/sessions/` still hold `.gitkeep`.
+- Opening the HTML directly (`file://`) renders and runs the simulated UI but shows
+  "Local preview" and has no backend, health check, sessions, or AI. Use the
+  Express server for full behavior.
+- Phase 1 UI + all Phase 2 changes are uncommitted (awaiting review/approval).
 
 ---
 
 ## 16. Important Implementation Decisions
 
-- Health check lives in `server/routes/health.js` and is mounted with
-  `app.use("/api/health", healthRouter)`; the router defines `GET /`.
-- `server/index.js` serves static files directly (no separate frontend server).
-- Landing page is intentionally minimal; no debate logic or AI calls.
-- Documentation was corrected to reflect that a git repo now exists (it was
-  created by the team after the Phase 0 notes were written).
+- Kept the frontend framework-free and added a second static page instead of a
+  router.
+- Shared shell logic stays in `main.js`; `arena.js` reuses the global
+  `showToast`, so there is no duplicated menu/status code.
+- All Arena replies are explicitly labelled simulated/prototype in the intro,
+  sidebar, reply badge, reply footer, and composer hint.
+- Template heuristics are simple and readable (absolute/normative/numeric word
+  checks) so the team can explain them; they are placeholders, not the real
+  debate engine.
+- Stale-response guard: submitting, then resetting, discards the in-flight reply
+  so old content cannot reappear.
+- Accessibility: labelled sections, `role="log"` + `aria-live`, `aria-busy`,
+  labelled controls, visible focus, reduced-motion support.
+- Added `favicon.svg` to complete the UI and avoid a browser 404.
 
 ---
 
-## 17. Exact Next Steps (Phase 2 — do NOT start until approved)
+## 17. Exact Next Steps (Phase 3 — do NOT start until approved)
 
-Phase 1 is complete. Wait for team approval before beginning Phase 2. When
-approved, a sensible order is:
+Phase 2 is complete. Wait for team review/approval before Phase 3. When approved,
+a sensible order is:
 
-1. **Plan the API contract** for starting a debate, sending a user argument, and
-   requesting the final report. Document endpoints in `docs/architecture.md` first.
+1. **Plan the API contract** (start debate, send argument, get report) and update
+   `docs/architecture.md` before coding.
 2. **Create the AI adapter** `server/ai/gemini.js` behind a small stable interface
-   (e.g. `generateReply(messages, options)`), reading `GEMINI_API_KEY` from env only.
-   Decide between the official SDK and global `fetch` (Node 18+ supports `fetch`).
+   (e.g. `generateReply(messages, options)`), reading `GEMINI_API_KEY` from env.
+   Prefer Node's built-in `fetch` unless the SDK is clearly justified.
 3. **Add `.env`** locally (copy `.env.example`) with a real Gemini key. Never commit.
-4. **Create the session store** in `server/sessions/` (in-memory `Map`, isolated per
-   session, with a way to create/read/update sessions).
-5. **Create debate services** in `server/services/` for prompt building and response
-   assembly (persona, Socratic questions, weakness detection, concessions).
+4. **Create the session store** in `server/sessions/` (in-memory `Map`, isolated,
+   create/read/update).
+5. **Create debate services** in `server/services/` (prompt building, Socratic
+   questions, weakness detection, concessions, report assembly).
 6. **Add debate routes** in `server/routes/` (thin handlers calling services).
-7. **Build the frontend** in `public/` (`js/main.js`, styles) to call those routes.
-8. **Verify manually** each step and record exact commands/results here and in
-   `docs/development-log.md`. Only then request commit approval.
+7. **Wire `arena.js` to the backend** — replace `buildResponse` templates with a
+   `fetch` to the new route, keep the same UI and typing/loading states, and remove
+   the "simulated" labelling once real AI is live.
+8. **Verify** step by step (including error/rate-limit handling and input limits)
+   and record exact commands/results here and in `docs/development-log.md`. Only
+   then request commit approval.
 
 Do **not** add a database, authentication, or a frontend framework without team
 approval and a documented reason.

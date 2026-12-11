@@ -112,3 +112,198 @@ Ran `npm run dev` (spawned and later terminated):
 - No `.env` and no Gemini key yet; AI not integrated.
 - `npm test` not defined; empty service/ai/session folders await Phase 2.
 - Do not start Phase 2 until the team approves. See `context.md` section 17.
+
+---
+
+## 2026-12-12 — Phase 1 (revised): UI Foundation
+
+**Status:** Complete and verified. Uncommitted (awaiting review). No AI/debate code.
+
+### Context
+
+- The earlier backend-only Phase 1 work was committed by the team as `58dd96e`.
+- This pass added a professional landing/dashboard interface on top of the existing
+  backend. Backend files were already correct and were **not** changed.
+
+### Files added / modified
+
+- `public/index.html` — rewritten: sticky header (brand, nav, engine status,
+  mobile menu), hero (tagline, explanation, primary/secondary CTA, static "Debate
+  preview"), capabilities strip, three feature cards, three-step approach, closing
+  CTA panel, footer, skip link, toast region.
+- `public/css/style.css` — **new** design system: required palette as CSS
+  variables, dark premium layout, responsive breakpoints (960px / 600px),
+  focus-visible styles, reduced-motion support.
+- `public/js/main.js` — **new** progressive enhancement: mobile menu toggle,
+  header scroll state, CTA "coming soon" toast, and `GET /api/health` status pill.
+- `public/css/styles.css` — **removed** (replaced by `style.css`).
+- `public/css/.gitkeep`, `public/js/.gitkeep` — removed (folders now populated).
+- Docs updated: `context.md`, `docs/architecture.md`, `README.md`, this log.
+
+### Technical decisions
+
+- Single static page, no framework/router; anchor navigation only.
+- Palette used exactly: `#090909` (black), `#151515` (surface), `#B91C2C`
+  (crimson, dominant accent), `#2563EB` (blue, used sparingly for status/focus),
+  `#F4F4F5` (off-white), `#A1A1AA` (muted).
+- No primary gradients or glow; only faint radial background accents and a thin
+  crimson top edge on the preview card, to stay premium rather than "neon".
+- CTA buttons are placeholders: primary shows a toast, secondary scrolls to
+  Features. No debate calls.
+- The status pill calls only the non-AI `/api/health`; failures degrade gracefully
+  to "Engine offline".
+
+### Tests performed
+
+- `node --check public/js/main.js` → OK.
+- `npm run dev` started; stdout:
+  `The Devil's Advocate server is running at http://localhost:3000`.
+- `GET /` → 200 `text/html`; contains title, "Enter Argument Arena", and links to
+  `/css/style.css` and `/js/main.js`.
+- `GET /css/style.css` → 200 `text/css` (~15.7 KB); contains `#b91c2c`.
+- `GET /js/main.js` → 200 `text/javascript` (~2.5 KB); contains `checkHealth`.
+- `GET /api/health` → 200 `application/json` with the expected body.
+- stderr empty; server stopped; port 3000 confirmed free.
+- Not verified programmatically: real browser console and visual rendering at
+  multiple widths (no headless browser available here).
+
+### Known gaps / follow-ups
+
+- UI changes uncommitted; commit only after review/approval.
+- Real browser console/visual check still recommended on desktop + mobile.
+- No AI/debate functionality yet. Phase 2 awaits approval.
+
+---
+
+## 2026-12-12 — Phase 2: Argument Arena UI (simulated prototype)
+
+**Status:** Complete and verified. Uncommitted (awaiting review). No AI/backend
+changes — replies are generated locally from templates and clearly labelled
+simulated.
+
+### What was inspected
+
+- Re-read `AGENTS.md`, `context.md`, and the existing frontend (`index.html`,
+  `style.css`, `main.js`) before extending it.
+- Confirmed the Phase 1 landing page and health endpoint worked, then added the
+  Arena as a second static page instead of introducing a router or framework.
+
+### Files added / modified
+
+- `public/arena.html` — **new** Argument Arena page: shared header/nav with
+  `aria-current="page"`, intro, session panel (title, prototype badge, status,
+  round count, reset), conversation log with empty state, composer, sidebar
+  (prototype notice, session facts, tips, reset), footer, toast, module script.
+- `public/css/arena.css` — **new** Arena workspace styles (panel, conversation
+  turns, response sections with `tone-crimson`/`tone-blue`, typing dots, composer,
+  sidebar, `.visually-hidden`), responsive at 1024px / 940px / 600px.
+- `public/js/arena.js` — **new** Arena logic: state, 600-char limit with 3-char
+  minimum, live counter, auto-grow, Enter-to-submit (Shift+Enter newline), inline
+  errors, typing indicator, template-based responses (counterargument, challenged
+  assumptions, weaknesses, Socratic question), reset with stale-response guard.
+- `public/favicon.svg` — **new** crimson triangle icon; linked in both pages to
+  avoid a browser favicon 404.
+- `public/index.html` — Arena nav/hero/CTA links now point to the Arena (later made
+  relative; see the fix entry below); hero note and footer mark the Arena as a
+  simulated prototype; favicon link added.
+- `public/js/main.js` — `showToast` was exported for reuse (later changed to a
+  shared global; see the fix entry below); removed the old `[data-arena-cta]`
+  "coming soon" toast wiring (CTAs now navigate).
+- Docs updated: `context.md`, `docs/architecture.md`, `README.md`, this log.
+
+### Technical decisions
+
+- Two static pages (`/`, `/arena.html`) with plain links; no client-side router.
+- `arena.js` initially imported `showToast` from `main.js` (later changed to a
+  global; see the fix entry below), so shared shell behaviour is not duplicated.
+- Simulated replies use simple, explainable heuristics (absolute words like
+  "always"/"everyone", normative words like "should"/"must", presence of numbers)
+  to vary the template output. This is a **placeholder** for the real model.
+- Everywhere the prototype nature is visible: hero note, sidebar notice, reply
+  badge, reply footer, composer hint. No claim of real AI processing.
+- Reset increments a session token so an in-flight simulated reply cannot
+  reappear after the user clears the conversation.
+- Accessibility: `role="log"` + `aria-live="polite"`, `aria-busy` during
+  processing, labelled controls, focus return to the composer, reduced-motion
+  support.
+
+### Tests performed
+
+- `node --check public/js/main.js` → OK.
+- `node --check public/js/arena.js` → OK.
+- `npm run dev` started; startup log printed; stderr empty.
+- HTTP: `/` 200 (Arena links present, old `data-arena-cta` gone);
+  `/arena.html` 200 `text/html` with expected markers; `/css/arena.css` 200
+  `text/css` (~10.5 KB, both tone classes); `/js/arena.js` 200
+  `text/javascript` (~11.7 KB, imports `./main.js`); `/js/main.js` 200 (exports
+  `showToast`); `/api/health` 200 with the exact expected body.
+- Headless Chrome via DevTools Protocol (temporary scripts in `%TEMP%`, nothing
+  added to the repo):
+  - Landing + Arena at 1280×800 and 390×844: correct titles, "Engine online", no
+    horizontal overflow at 390px, **no exceptions, console errors, or failed
+    resources**.
+  - Arena flow: empty → submit shows user turn + typing + `aria-busy="true"` +
+    "Advocate is responding…" → reply card with exactly 4 labelled sections →
+    second submit gives 2 turns / 2 replies and correct round counters → reset
+    clears everything back to "New Debate Session" and round 1.
+- Server stopped; port 3000 confirmed free.
+- Not verified programmatically: pixel-level visual polish and cross-browser
+  rendering; a quick human check on desktop and phone is still recommended.
+
+### Known gaps / follow-ups
+
+- All changes (Phase 1 UI + Phase 2) uncommitted; commit only after approval.
+- Replies are repetitive template output by design; real AI arrives in Phase 3.
+- No persistence: reset/reload discards the debate (in-memory MVP).
+- Phase 3 (Gemini adapter, sessions, routes, wiring) awaits approval — see
+  `context.md` section 17.
+
+---
+
+## 2026-12-12 — Fix: Arena rendered unstyled outside the server
+
+**Status:** Complete and verified. Uncommitted.
+
+### Symptom
+
+The Argument Arena appeared as plain HTML instead of the designed dark UI.
+
+### Root cause
+
+`index.html` and `arena.html` referenced assets with root-absolute paths
+(`/css/style.css`, `/css/arena.css`, `/js/main.js`, `/js/arena.js`,
+`/favicon.svg`). Served by Express at the site root these resolve correctly, but
+opened directly (`file://`) or served from a different root they resolve to
+`D:/css/...` / `<other-root>/css/...`. The CSS and JS 404, leaving default browser
+styling. Headless diagnosis confirmed it: the HTTP page had body `rgb(9,9,9)`,
+panel `rgb(21,21,21)`, button `rgb(185,28,44)`; the `file://` page had a
+transparent body, Times New Roman, and `ERR_FILE_NOT_FOUND` for the stylesheets.
+
+### Fix
+
+- Changed asset URLs and internal links to **relative paths** in both HTML files.
+- Switched `main.js` and `arena.js` from ES modules to classic `defer` scripts.
+  `arena.js` no longer imports `showToast`; it uses the global defined by
+  `main.js`, which now loads first on the Arena page. This avoids the browser's
+  module CORS restriction when opening `file://` pages.
+- Added a neutral "Local preview" status (with matching dot style) for `file://`
+  instead of a misleading "Engine offline" plus a failed health request.
+- Backend remains ES modules; no architecture layers or features were removed.
+
+### Tests performed
+
+- `node --check public/js/main.js` and `node --check public/js/arena.js` → OK.
+- HTTP `/arena.html`: both stylesheets parsed (110 / 84 rules), computed body
+  `rgb(9,9,9)`, panel `rgb(21,21,21)`, button `rgb(185,28,44)`, `display:grid`;
+  status "Engine online"; submit produced the 4-section simulated reply; reset
+  cleared it; no console/resource errors.
+- Direct `file:///.../public/arena.html`: same styling and interaction; status
+  "Local preview"; no console errors, exceptions, or failed resources.
+- Landing page verified over HTTP and `file://` with 3 feature cards, no errors.
+- Server stopped; port 3000 free.
+
+### Follow-ups
+
+- Human visual pass on desktop/phone still recommended.
+- Commit only after team review/approval.
+

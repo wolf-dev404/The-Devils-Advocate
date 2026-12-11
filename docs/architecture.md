@@ -3,28 +3,51 @@
 This document explains how the pieces fit together. It separates what is
 **implemented** (Phase 1) from what is still **planned** (debate + AI features).
 
-Implemented so far: an Express server, static frontend serving, and a health-check
-endpoint. The debate engine, AI integration, and session store are planned.
+Implemented so far: an Express server, static frontend serving, a health-check
+endpoint, a polished landing/dashboard page, and an Argument Arena **UI prototype**
+whose replies are simulated in the browser from local templates. Real AI
+integration and the session store are planned (Phase 3).
 
 ---
 
 ## 1. Frontend Architecture
 
 - **Location:** `public/` (served as static files by Express).
-- **Technologies:** plain HTML, CSS, and Vanilla JavaScript. No framework, no build
-  step.
+- **Technologies:** plain HTML, CSS, and Vanilla JavaScript (classic deferred
+  scripts). No framework, no build step.
+- **Pages:**
+  - `/` → `public/index.html` — **implemented**: landing/dashboard (header, hero,
+    static debate preview, capabilities, feature cards, approach, CTA, footer).
+    Arena links open `/arena.html`.
+  - `/arena.html` → `public/arena.html` — **implemented (prototype)**: debate
+    workspace with session panel, conversation log, composer, and sidebar.
 - **Files:**
-  - `public/index.html` — **implemented**: landing page with name, tagline, welcome.
-  - `public/css/styles.css` — **implemented**: minimal clean styling.
-  - `public/js/main.js` — **planned**: UI logic and `fetch()` calls to the backend.
-- **Responsibilities (current):** serve a static landing page.
+  - `public/index.html` — landing page structure/content.
+  - `public/arena.html` — Arena page structure/content.
+  - `public/css/style.css` — **implemented**: design system, palette, responsive
+    layout, accessibility states (shared by both pages).
+  - `public/css/arena.css` — **implemented**: Arena workspace, conversation,
+    response cards, composer, sidebar, responsive rules.
+  - `public/js/main.js` — **implemented (UI only)**: mobile menu, header scroll
+    state, live `GET /api/health` status pill, and a shared `showToast` global.
+  - `public/js/arena.js` — **implemented (simulated)**: validation, typing
+    indicator, template-generated replies, reset. **No network/AI calls.**
+  - `public/favicon.svg` — tab icon.
+- **Asset loading:** HTML references assets with **relative paths**
+  (`css/style.css`, `js/main.js`, …). `main.js` then `arena.js` load as deferred
+  classic scripts, so the UI also renders and runs when a page is opened directly
+  from disk. (Served by Express is still the intended setup.)
+- **Responsibilities (current):** present a polished interface and demonstrate the
+  Arena interaction with clearly labelled **simulated** responses. No real debate
+  logic yet.
 - **Responsibilities (planned):**
-  - Render the debate interface and message history.
-  - Collect the user's argument and send it to the backend.
+  - Send the user's argument to our backend and render the model's reply.
   - Display the AI's challenge, questions, and final report.
 - **Hard rules:**
   - Never contains secrets. The API key is never present in the browser.
   - Never calls Gemini (or any provider) directly. It only calls our own backend.
+- **Prototype labelling:** the Arena intro, sidebar, reply badge, reply footer, and
+  composer hint all state that responses are simulated and no AI model is used.
 
 ---
 
@@ -53,9 +76,14 @@ endpoint. The debate engine, AI integration, and session store are planned.
 - **Implemented endpoint:** `GET /api/health` → `{ "status": "ok", "message":
   "The Devil's Advocate server is running." }`, defined in
   `server/routes/health.js` and mounted with `app.use("/api/health", ...)`.
+  `public/js/main.js` calls it once on load to drive the header status pill
+  ("Engine online/offline"). This is the only frontend→backend call so far.
+- **Arena prototype:** `/arena.html` does **not** call the backend. Replies are
+  built in `public/js/arena.js` from local templates, clearly labelled simulated.
+  Phase 3 will replace `buildResponse` with a `fetch` to a debate route.
 - **Planned endpoints:** likely `POST` to start a debate and send an argument, plus
   an endpoint to request the report. Exact contracts will be designed and documented
-  in Phase 2 **before** implementation.
+  in Phase 3 **before** implementation.
 - All inputs are validated and length-limited server-side.
 - Errors are returned as safe, generic JSON messages — never raw provider payloads
   or secrets.

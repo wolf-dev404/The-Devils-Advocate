@@ -26,9 +26,12 @@ report on the quality of your argument.
 
 ## MVP Features
 
-Planned (none implemented yet):
+The interface is a working prototype, but real AI is not connected yet. The
+Argument Arena currently generates clearly labelled **simulated** responses from
+local templates on the frontend.
 
-1. **Argument Arena** — the debate interface.
+1. **Argument Arena** — the debate workspace UI is built; replies are simulated
+   until the Gemini integration lands in Phase 3.
 2. **Assumption Detector** — identifies hidden assumptions.
 3. **Socratic Questioning** — asks focused, probing questions.
 4. **Logical Weakness Detection** — flags unsupported claims, contradictions, and
@@ -75,8 +78,9 @@ See `docs/architecture.md` for details.
 
 ## Setup Instructions
 
-> The backend server and landing page now run (Phase 1 complete). The debate and
-> AI features are not built yet; steps below set up the working foundation.
+> The backend server and both pages now run (Phase 2 complete). The Arena is a
+> frontend prototype — replies are simulated locally and no AI is connected yet.
+> The steps below set up the working foundation.
 
 1. Install Node.js 18+.
 2. Install dependencies:
@@ -92,15 +96,23 @@ See `docs/architecture.md` for details.
    ```bash
    npm start        # or: npm run dev  (auto-restarts on file changes)
    ```
-5. Open `http://localhost:3000` (landing page) and
+5. Open `http://localhost:3000` (landing page),
+   `http://localhost:3000/arena.html` (Argument Arena prototype), and
    `http://localhost:3000/api/health` (health check).
+
+> The pages also render when opened directly from disk (the status reads
+> "Local preview"), but run the Express server for the health check and the
+> intended setup.
 
 ## Development Status
 
-- **Phase:** Phase 1 — Backend Fundamentals **complete and verified**; awaiting
-  approval to start Phase 2.
+- **Phase:** Phase 2 — Argument Arena UI (simulated prototype) **complete and
+  verified**; awaiting approval to start Phase 3.
 - **Completed:** documentation, folder scaffolding, npm setup (Express + dotenv),
-  running Express server, static landing page, and `GET /api/health`.
-- **Not started:** AI integration, debate engine, session store, debate UI, all
-  seven MVP debate features, automated tests.
+  running Express server, `GET /api/health`, a responsive dark landing page, and
+  an Argument Arena UI (session panel, conversation log, composer with limits,
+  structured simulated replies, typing state, reset). All simulated replies are
+  clearly labelled; nothing claims real AI processing.
+- **Not started:** Gemini integration, real debate engine, session store, final
+  report, concessions, automated test suite.
 - See `context.md` for the exact current state and next steps.
