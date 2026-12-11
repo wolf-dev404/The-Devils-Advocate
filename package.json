@@ -1,0 +1,31 @@
+{
+  "name": "the-devils-advocate",
+  "version": "1.0.0",
+  "description": "An AI-powered debate partner that refuses to agree.",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wolf-dev404/The-Devils-Advocate.git"
+  },
+  "keywords": [
+    "ai",
+    "debate",
+    "express",
+    "gemini"
+  ],
+  "author": "Swastik Bhattacharya, Ujjayati Sikder",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/wolf-dev404/The-Devils-Advocate/issues"
+  },
+  "homepage": "https://github.com/wolf-dev404/The-Devils-Advocate#readme",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  }
+}

@@ -75,29 +75,32 @@ See `docs/architecture.md` for details.
 
 ## Setup Instructions
 
-> The app is not runnable yet — this describes the intended setup. It will be
-> completed in Phase 1 and verified before being marked as working.
+> The backend server and landing page now run (Phase 1 complete). The debate and
+> AI features are not built yet; steps below set up the working foundation.
 
 1. Install Node.js 18+.
 2. Install dependencies:
    ```bash
    npm install
    ```
-3. Copy the example config and fill in values:
+3. Copy the example config (needed later for AI; optional for the bare server):
    ```bash
    copy .env.example .env   # Windows
    ```
-   Add your `GEMINI_API_KEY` in `.env`. Never commit `.env`.
+   Add your `GEMINI_API_KEY` in `.env` when AI work begins. Never commit `.env`.
 4. Start the server:
    ```bash
-   npm start
+   npm start        # or: npm run dev  (auto-restarts on file changes)
    ```
-5. Open `http://localhost:3000`.
+5. Open `http://localhost:3000` (landing page) and
+   `http://localhost:3000/api/health` (health check).
 
 ## Development Status
 
-- **Phase:** Phase 1 — Backend Fundamentals (just started).
-- **Completed:** project documentation and folder scaffolding only.
-- **Not started:** backend server, routes, frontend UI, AI integration, all MVP
-  features, tests.
+- **Phase:** Phase 1 — Backend Fundamentals **complete and verified**; awaiting
+  approval to start Phase 2.
+- **Completed:** documentation, folder scaffolding, npm setup (Express + dotenv),
+  running Express server, static landing page, and `GET /api/health`.
+- **Not started:** AI integration, debate engine, session store, debate UI, all
+  seven MVP debate features, automated tests.
 - See `context.md` for the exact current state and next steps.

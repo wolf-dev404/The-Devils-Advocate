@@ -1,8 +1,10 @@
 # Architecture — The Devil's Advocate
 
-This document explains how the pieces are intended to fit together. It describes
-the **planned** architecture. At initialization time only the folder skeleton and
-documentation exist; no runtime code has been written yet.
+This document explains how the pieces fit together. It separates what is
+**implemented** (Phase 1) from what is still **planned** (debate + AI features).
+
+Implemented so far: an Express server, static frontend serving, and a health-check
+endpoint. The debate engine, AI integration, and session store are planned.
 
 ---
 
@@ -11,11 +13,12 @@ documentation exist; no runtime code has been written yet.
 - **Location:** `public/` (served as static files by Express).
 - **Technologies:** plain HTML, CSS, and Vanilla JavaScript. No framework, no build
   step.
-- **Files (planned):**
-  - `public/index.html` — the debate UI.
-  - `public/css/styles.css` — styling.
-  - `public/js/main.js` — UI logic and `fetch()` calls to the backend.
-- **Responsibilities:**
+- **Files:**
+  - `public/index.html` — **implemented**: landing page with name, tagline, welcome.
+  - `public/css/styles.css` — **implemented**: minimal clean styling.
+  - `public/js/main.js` — **planned**: UI logic and `fetch()` calls to the backend.
+- **Responsibilities (current):** serve a static landing page.
+- **Responsibilities (planned):**
   - Render the debate interface and message history.
   - Collect the user's argument and send it to the backend.
   - Display the AI's challenge, questions, and final report.
@@ -28,27 +31,31 @@ documentation exist; no runtime code has been written yet.
 ## 2. Backend Architecture
 
 - **Location:** `server/`.
-- **Stack:** Node.js + Express.js, ES modules.
-- **Entry point (planned):** `server/index.js` — creates the Express app, serves
-  `public/`, mounts routes, starts listening.
+- **Stack:** Node.js + Express.js (Express 5), ES modules.
+- **Entry point:** `server/index.js` (implemented) — loads `.env` via `dotenv`,
+  parses JSON with `express.json()`, serves `public/` with `express.static`,
+  mounts route modules, and listens on `process.env.PORT || 3000`.
 - **Layers:**
-  - `server/routes/` — HTTP endpoints. Validate/limit input, call a service,
-    return JSON. Thin handlers, no business logic, no direct AI calls.
-  - `server/services/` — debate orchestration: building prompts, combining AI
-    responses, assembling the final report.
-  - `server/ai/` — provider adapter(s). The **only** layer that talks to Gemini or
-    any future provider.
-  - `server/sessions/` — in-memory store for per-session debate state.
+  - `server/routes/` — HTTP endpoints. `health.js` is implemented
+    (`GET /api/health`); debate routes are planned. Validate/limit input, call a
+    service, return JSON. Thin handlers, no business logic, no direct AI calls.
+  - `server/services/` — **planned**: debate orchestration (prompt building,
+    response assembly, final report).
+  - `server/ai/` — **planned**: provider adapter(s). The **only** layer that talks
+    to Gemini or any future provider.
+  - `server/sessions/` — **planned**: in-memory store for per-session debate state.
 
 ---
 
 ## 3. API Communication
 
-- The browser talks to the backend over JSON HTTP requests (likely `POST` for
-  sending an argument, plus endpoints for starting a debate and requesting the
-  report).
-- Exact endpoints are **not defined yet**; they will be designed and documented in
-  Phase 1/2 before implementation.
+- The browser talks to the backend over JSON HTTP requests.
+- **Implemented endpoint:** `GET /api/health` → `{ "status": "ok", "message":
+  "The Devil's Advocate server is running." }`, defined in
+  `server/routes/health.js` and mounted with `app.use("/api/health", ...)`.
+- **Planned endpoints:** likely `POST` to start a debate and send an argument, plus
+  an endpoint to request the report. Exact contracts will be designed and documented
+  in Phase 2 **before** implementation.
 - All inputs are validated and length-limited server-side.
 - Errors are returned as safe, generic JSON messages — never raw provider payloads
   or secrets.
