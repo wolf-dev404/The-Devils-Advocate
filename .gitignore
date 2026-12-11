@@ -1,17 +1,33 @@
+
 # Dependencies
 node_modules/
 
-# Secrets and environment files
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
 
 # Logs
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
-yarn-error.log*
+pnpm-debug.log*
 
-# OS / editor cruft
+# Build output
+dist/
+build/
+coverage/
+
+# Operating system files
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# Editor files
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.temp
