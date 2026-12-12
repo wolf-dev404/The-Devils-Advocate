@@ -1,134 +1,114 @@
-# Architecture — The Devil's Advocate
+﻿# Architecture - The Devil's Advocate
 
-This document explains how the pieces fit together. It separates what is
-**implemented** (Phase 1) from what is still **planned** (debate + AI features).
+This document describes the current implementation (Phase 4) and remaining limitations.
 
-Implemented so far: an Express server, static frontend serving, a health-check
-endpoint, a polished landing/dashboard page, and an Argument Arena **UI prototype**
-whose replies are simulated in the browser from local templates. Real AI
-integration and the session store are planned (Phase 3).
-
----
-
-## 1. Frontend Architecture
+## 1. Frontend (implemented)
 
 - **Location:** `public/` (served as static files by Express).
-- **Technologies:** plain HTML, CSS, and Vanilla JavaScript (classic deferred
-  scripts). No framework, no build step.
+- **Tech:** plain HTML, CSS, Vanilla JavaScript. No framework, no build step.
 - **Pages:**
-  - `/` → `public/index.html` — **implemented**: landing/dashboard (header, hero,
-    static debate preview, capabilities, feature cards, approach, CTA, footer).
-    Arena links open `/arena.html`.
-  - `/arena.html` → `public/arena.html` — **implemented (prototype)**: debate
-    workspace with session panel, conversation log, composer, and sidebar.
-- **Files:**
-  - `public/index.html` — landing page structure/content.
-  - `public/arena.html` — Arena page structure/content.
-  - `public/css/style.css` — **implemented**: design system, palette, responsive
-    layout, accessibility states (shared by both pages).
-  - `public/css/arena.css` — **implemented**: Arena workspace, conversation,
-    response cards, composer, sidebar, responsive rules.
-  - `public/js/main.js` — **implemented (UI only)**: mobile menu, header scroll
-    state, live `GET /api/health` status pill, and a shared `showToast` global.
-  - `public/js/arena.js` — **implemented (simulated)**: validation, typing
-    indicator, template-generated replies, reset. **No network/AI calls.**
-  - `public/favicon.svg` — tab icon.
-- **Asset loading:** HTML references assets with **relative paths**
-  (`css/style.css`, `js/main.js`, …). `main.js` then `arena.js` load as deferred
-  classic scripts, so the UI also renders and runs when a page is opened directly
-  from disk. (Served by Express is still the intended setup.)
-- **Responsibilities (current):** present a polished interface and demonstrate the
-  Arena interaction with clearly labelled **simulated** responses. No real debate
-  logic yet.
-- **Responsibilities (planned):**
-  - Send the user's argument to our backend and render the model's reply.
-  - Display the AI's challenge, questions, and final report.
-- **Hard rules:**
-  - Never contains secrets. The API key is never present in the browser.
-  - Never calls Gemini (or any provider) directly. It only calls our own backend.
-- **Prototype labelling:** the Arena intro, sidebar, reply badge, reply footer, and
-  composer hint all state that responses are simulated and no AI model is used.
+  - `/` (`public/index.html`) - landing page.
+  - `/chat.html` (`public/chat.html`) - chat workspace + conversation insights panel.
+  - `/arena.html` - redirect to `/chat.html`.
+- **Styles:**
+  - `public/css/style.css` - shared design system/theme/layout.
+  - `public/css/chat.css` - chat workspace + insights panel styles.
+- **Scripts:**
+  - `public/js/main.js` - theme/nav/reveal/health indicator/shared utilities.
+  - `public/js/chat.js` - local conversation UI state, backend chat calls, evaluation request/rendering, safe message/report rendering.
 
----
+## 2. UI behavior (current)
 
-## 2. Backend Architecture
+- Theme preference stored in localStorage (`da-theme`) and applied on both pages.
+- Chat messages render with escaped HTML + minimal line/paragraph formatting (no unsafe raw HTML for model/user content).
+- Chat sends messages to backend (`POST /api/chat`) and displays real AI replies.
+- Conversation history remains in browser localStorage (`da-conversations-v1`, `da-active-conversation-v1`); each local conversation stores its backend `serverSessionId`.
+- "Conversation insights" is an explicit user action; frontend calls `POST /api/evaluate` and renders the structured report.
 
-- **Location:** `server/`.
-- **Stack:** Node.js + Express.js (Express 5), ES modules.
-- **Entry point:** `server/index.js` (implemented) — loads `.env` via `dotenv`,
-  parses JSON with `express.json()`, serves `public/` with `express.static`,
-  mounts route modules, and listens on `process.env.PORT || 3000`.
-- **Layers:**
-  - `server/routes/` — HTTP endpoints. `health.js` is implemented
-    (`GET /api/health`); debate routes are planned. Validate/limit input, call a
-    service, return JSON. Thin handlers, no business logic, no direct AI calls.
-  - `server/services/` — **planned**: debate orchestration (prompt building,
-    response assembly, final report).
-  - `server/ai/` — **planned**: provider adapter(s). The **only** layer that talks
-    to Gemini or any future provider.
-  - `server/sessions/` — **planned**: in-memory store for per-session debate state.
+## 3. Backend (implemented)
 
----
+- **Entry:** `server/index.js` - loads env (`dotenv`), serves `public/`, JSON parsing (`32kb`), mounts routes, JSON API 404/error handlers.
+- **Routes:**
+  - `GET /api/health` (`server/routes/health.js`)
+  - `POST /api/chat/session`, `POST /api/chat` (`server/routes/chat.js`)
+  - `POST /api/evaluate` (`server/routes/evaluation.js`)
 
-## 3. API Communication
+## 4. AI adapter
 
-- The browser talks to the backend over JSON HTTP requests.
-- **Implemented endpoint:** `GET /api/health` → `{ "status": "ok", "message":
-  "The Devil's Advocate server is running." }`, defined in
-  `server/routes/health.js` and mounted with `app.use("/api/health", ...)`.
-  `public/js/main.js` calls it once on load to drive the header status pill
-  ("Engine online/offline"). This is the only frontend→backend call so far.
-- **Arena prototype:** `/arena.html` does **not** call the backend. Replies are
-  built in `public/js/arena.js` from local templates, clearly labelled simulated.
-  Phase 3 will replace `buildResponse` with a `fetch` to a debate route.
-- **Planned endpoints:** likely `POST` to start a debate and send an argument, plus
-  an endpoint to request the report. Exact contracts will be designed and documented
-  in Phase 3 **before** implementation.
-- All inputs are validated and length-limited server-side.
-- Errors are returned as safe, generic JSON messages — never raw provider payloads
-  or secrets.
+- **Location:** `server/ai/gemini.js`
+- Uses `@google/genai` server-side only.
+- Reads `GEMINI_API_KEY` and `GEMINI_MODEL` from environment.
+- Exposes chat generation and structured evaluation generation.
+- Normalizes errors to safe public messages; logs safe metadata only (no key/raw sensitive payloads).
 
----
+## 5. Session/store layer
 
-## 4. AI Integration
+- **Location:** `server/sessions/sessionManager.js`
+- In-memory `Map` keyed by session ID.
+- Stores messages (`user`/`assistant`), timestamps.
+- Caps history length and applies TTL cleanup.
+- Sessions are isolated by ID; lost on server restart.
 
-- **Provider:** Gemini (initial). Chosen for its free tier and simple API.
-- **Modularity:** All provider-specific code lives in `server/ai/`. Services call a
-  small, stable interface (e.g. a `generateReply(prompt, options)` style function)
-  so the provider can be swapped later without touching routes or services.
-- **Prompting:** Prompt construction (persona, debate instructions, history,
-  output format) belongs in `server/services/`, not in the adapter or routes.
-- **Secrets:** The API key is read from `process.env` inside `server/ai/` only. It is
-  never logged and never sent to the client.
-- **Status:** Not implemented yet.
+## 6. Services
 
----
+- `server/services/promptService.js` - chat and evaluation instructions (separate).
+- `server/services/chatService.js` - input validation, session create/reuse, history append, Gemini chat call, and session-restore validation/rebuild.
+- `server/services/evaluationService.js` - loads full session history, checks sufficiency, builds transcript, requests structured evaluation JSON, validates/normalizes output.
 
-## 5. Context Management
+## 7. API flow
 
-- The debate is stateful: the AI must remember earlier turns to avoid repetition
-  and to concede correctly.
-- The relevant slice of debate history is included in each AI request (chat-style
-  turn history or a compact summary), so the model can stay consistent.
-- Keeping history compact matters to control token cost and latency; a simple
-  window/summary strategy will be chosen in a later phase.
+### Chat
+1. Browser sends message to `POST /api/chat` (`sessionId?`, `message`).
+2. Route validates/parses and calls chat service.
+3. Service ensures session, stores user message, sends conversation contents to Gemini adapter.
+4. Assistant reply is stored and returned as JSON.
 
----
+### Session recovery (Phase 5A)
+1. If `/api/chat` returns `404 SESSION_NOT_FOUND`, frontend calls `POST /api/chat/session/restore` with the same `sessionId` and validated prior messages (excluding the latest pending user message).
+2. Backend validates roles/content/limits and rebuilds the in-memory session.
+3. Frontend retries `POST /api/chat` once with the same `sessionId` and only the latest user message.
+4. If restore fails, frontend shows a clear error (no silent context drop).
 
-## 6. Session Handling
+### Evaluation
+1. Browser sends `POST /api/evaluate` with `sessionId` (explicit user action).
+2. Route calls evaluation service.
+3. Service loads that session's full history, validates sufficiency, sends transcript to Gemini with strict JSON schema.
+4. Response is parsed/validated/normalized and returned as JSON.
 
-- Each user gets a unique session id.
-- `server/sessions/` holds an in-memory `Map` keyed by session id.
-- Each session stores its own debate history and metadata; **no cross-session
-  leakage** is allowed.
-- Data is lost when the server restarts. This is acceptable for the MVP and is why
-  no database is introduced yet.
+## 8. Evaluation schema (returned)
 
----
+```json
+{
+  "sessionId": "...",
+  "evaluatedAt": "...",
+  "messageCount": 0,
+  "evaluation": {
+    "strongest_argument": { "content": "", "reason": "", "evidence_basis": "" },
+    "weakest_argument": { "content": "", "reason": "", "evidence_basis": "" },
+    "unsupported_assumptions": [{ "assumption": "", "why_unsupported": "" }],
+    "ai_concessions": [{ "point": "", "context": "", "evidence_basis": "" }],
+    "improvement_suggestions": [{ "suggestion": "", "rationale": "" }],
+    "final_assessment": { "conclusion": "", "reasoning": "", "confidence_note": "" }
+  }
+}
+```
 
-## 7. Future Database Considerations
+If evidence is insufficient, fields are returned with explicit insufficient-evidence text; `ai_concessions` is empty when no clear concession is evidenced.
 
-- A database is **not** part of the MVP.
-- It would only be added if a real requirement appears, e.g. persistent debate
-  history across restarts, user accounts, or sharing debates. That would require
-  team approval and a documented justification first.
+## 9. Security and boundaries
+
+- No secrets in `public/`.
+- No direct AI provider calls from browser.
+- `.env` is gitignored; `.env.example` contains placeholders only.
+- Input validation/limits on server (chat, evaluation, restore history).
+- Session restore accepts only `user`/`assistant` roles and bounded content; client-supplied system instructions are rejected.
+- Session IDs isolate conversation history/evaluation.
+- Provider errors are normalized; raw provider payloads/keys are not returned.
+
+## 10. Known limitations
+
+- In-memory sessions only (no persistence across restart). Phase 5A restores lost server context from browser-local history when available, but cannot recover if browser history is also gone.
+- Restored history is capped (last 20 messages) and validation-limited.
+- No automated tests.
+- Evaluation is model-generated and schema-validated, but semantic judgment can be imperfect.
+- No auth/user accounts.

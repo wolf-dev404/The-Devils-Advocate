@@ -1,0 +1,220 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090909" />
+    <meta name="description" content="Chat with The Devil's Advocate — an AI assistant that helps you think more clearly and explore ideas from every angle." />
+    <title>Chat — The Devil's Advocate</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/chat.css" />
+  </head>
+  <body class="chat-page">
+    <a class="skip-link" href="#chat-messages">Skip to conversation</a>
+
+    <div class="app" id="app">
+      <!-- Sidebar -->
+      <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+        <div class="sidebar__top">
+          <a class="sidebar__brand" href="index.html" aria-label="The Devil's Advocate home">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 2.5 21.5 20H2.5L12 2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M12 8.5 16.5 17H7.5L12 8.5Z" fill="currentColor" opacity=".55"/>
+              </svg>
+            </span>
+            <span class="sidebar__brand-name">The Devil's<br />Advocate</span>
+          </a>
+          <button class="sidebar__close" id="sidebar-close" type="button" aria-label="Close sidebar">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+
+        <button class="new-chat-btn" id="new-chat-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <span>New chat</span>
+        </button>
+
+        <div class="sidebar__section">
+          <div class="sidebar__section-head">
+            <p class="sidebar__label">Conversations</p>
+          </div>
+          <div class="sidebar__search">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="m16.2 16.2 3.3 3.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <input id="conversation-search" type="text" placeholder="Search chats..." aria-label="Search conversations" autocomplete="off" />
+          </div>
+          <div class="history-list" id="history-list" aria-label="Conversation history" role="list">
+            <!-- History items rendered by JS -->
+          </div>
+          <p class="history-empty" id="history-empty">No conversations yet.</p>
+        </div>
+
+        <div class="sidebar__footer">
+          <button class="sidebar__action" id="clear-conversation-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M7 7l1 12h8l1-12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Clear conversation</span>
+          </button>
+          <div class="sidebar__footer-row">
+            <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light mode" aria-pressed="false">
+              <span class="theme-toggle__track">
+                <span class="theme-toggle__icon theme-toggle__icon--sun" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.55 1.55M17.55 17.55l1.55 1.55M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.55-1.55M17.55 6.45l1.55-1.55" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                </span>
+                <span class="theme-toggle__icon theme-toggle__icon--moon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M14.5 3.2a7.8 7.8 0 1 0 6.3 11.7 6.6 6.6 0 0 1-6.3-11.7Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                </span>
+                <span class="theme-toggle__thumb" aria-hidden="true"></span>
+              </span>
+            </button>
+            <div class="sidebar__profile" aria-label="User profile">
+              <span class="sidebar__avatar" aria-hidden="true">Y</span>
+              <span class="sidebar__profile-name">You</span>
+            </div>
+          </div>
+          <p class="sidebar__note">Prototype workspace. AI integration comes next.</p>
+        </div>
+      </aside>
+
+      <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+
+      <!-- Main chat area -->
+      <div class="main">
+        <header class="chat-topbar">
+          <div class="chat-topbar__left">
+            <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Open sidebar" aria-controls="sidebar" aria-expanded="false">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </button>
+            <div class="chat-topbar__title-wrap">
+              <p class="chat-topbar__eyebrow">AI Assistant</p>
+              <h1 class="chat-topbar__title" id="chat-title">New conversation</h1>
+            </div>
+          </div>
+          <div class="chat-topbar__right">
+            <span class="chat-topbar__status" id="chat-status">
+              <span class="status-dot status-dot--sm is-local" id="chat-status-dot" aria-hidden="true"></span>
+              <span id="chat-status-text">Prototype</span>
+            </span>
+            <button class="insights-trigger" id="evaluate-btn" type="button" aria-controls="insights-panel" aria-label="Get conversation insights">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 11l2 2 4-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3a9 9 0 1 0 9 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16 3h5v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="btn-label">Conversation insights</span>
+            </button>
+            <button class="icon-btn" id="topbar-new-chat" type="button" aria-label="New chat" title="New chat">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="chat-body" id="chat-body">
+          <div class="chat-messages" id="chat-messages" aria-label="Conversation messages" aria-live="polite">
+            <!-- Welcome / empty state -->
+            <div class="welcome" id="welcome-state">
+              <div class="welcome__inner">
+                <div class="welcome__mark" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2.5 21.5 20H2.5L12 2.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+                    <path d="M12 8.5 16.5 17H7.5L12 8.5Z" fill="currentColor" opacity=".7"/>
+                  </svg>
+                </div>
+                <p class="welcome__eyebrow">The Devil's Advocate</p>
+                <h2 class="welcome__title">What's on your mind?</h2>
+                <p class="welcome__text">I'm here to help you explore ideas, think through decisions, and see things from new angles. Ask anything to get started.</p>
+
+                <div class="suggestions" aria-label="Suggested prompts">
+                  <button class="suggestion" type="button" data-prompt="Help me think through a big decision I'm facing.">
+                    <span class="suggestion__icon suggestion__icon--blue" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="1.7"/></svg>
+                    </span>
+                    <span class="suggestion__text">
+                      <span class="suggestion__title">Think through a decision</span>
+                      <span class="suggestion__desc">Weigh options and see what matters most.</span>
+                    </span>
+                  </button>
+                  <button class="suggestion" type="button" data-prompt="I have an idea I'd like to explore from different angles.">
+                    <span class="suggestion__icon suggestion__icon--red" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </span>
+                    <span class="suggestion__text">
+                      <span class="suggestion__title">Explore an idea</span>
+                      <span class="suggestion__desc">Look at it from perspectives you may have missed.</span>
+                    </span>
+                  </button>
+                  <button class="suggestion" type="button" data-prompt="Can you help me find the assumptions behind something I believe?">
+                    <span class="suggestion__icon suggestion__icon--blue" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="m16.2 16.2 3.3 3.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                    </span>
+                    <span class="suggestion__text">
+                      <span class="suggestion__title">Examine an assumption</span>
+                      <span class="suggestion__desc">Understand what's really behind a belief.</span>
+                    </span>
+                  </button>
+                  <button class="suggestion" type="button" data-prompt="I want to strengthen my reasoning on a topic. Can you help?">
+                    <span class="suggestion__icon suggestion__icon--red" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none"><path d="M4 19h16M7 16V9m5 7V5m5 11v-7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                    </span>
+                    <span class="suggestion__text">
+                      <span class="suggestion__title">Strengthen my reasoning</span>
+                      <span class="suggestion__desc">Turn a rough thought into a clear argument.</span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="message-list" id="message-list"></div>
+
+            <section class="insights-panel" id="insights-panel" aria-label="Conversation insights" hidden>
+              <div class="insights-panel__head">
+                <div>
+                  <p class="insights-panel__eyebrow">Conversation review</p>
+                  <h2 class="insights-panel__title">Conversation insights</h2>
+                  <p class="insights-panel__meta" id="insights-meta"></p>
+                </div>
+                <div class="insights-panel__actions">
+                  <button class="icon-btn" id="insights-refresh" type="button" aria-label="Refresh insights" title="Refresh insights">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 12a8 8 0 1 1-2.34-5.66L20 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <button class="icon-btn" id="insights-close" type="button" aria-label="Close insights" title="Close">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="insights-panel__body" id="insights-body"></div>
+              <p class="insights-panel__disclaimer">This review is generated from the conversation and may miss context. It evaluates reasoning quality, not objective truth.</p>
+            </section>
+          </div>
+        </div>
+
+        <div class="composer-wrap">
+          <div class="composer">
+            <div class="composer__surface">
+              <label class="sr-only" for="message-input">Message The Devil's Advocate</label>
+              <textarea id="message-input" class="composer__input" rows="1" placeholder="Ask anything..." maxlength="2000"></textarea>
+              <div class="composer__bar">
+                <div class="composer__meta">
+                  <span class="composer__hint" id="composer-hint">Enter to send, Shift+Enter for a new line</span>
+                </div>
+                <div class="composer__actions">
+                  <span class="composer__count" id="char-count">0 / 2000</span>
+                  <button class="send-btn" id="send-btn" type="button" aria-label="Send message" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <p class="composer__disclaimer">The Devil's Advocate can make mistakes. Consider checking important information.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/main.js" defer></script>
+    <script src="js/chat.js" defer></script>
+  </body>
+</html>
+
+
+

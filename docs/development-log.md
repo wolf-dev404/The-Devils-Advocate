@@ -307,3 +307,169 @@ transparent body, Times New Roman, and `ERR_FILE_NOT_FOUND` for the stylesheets.
 - Human visual pass on desktop/phone still recommended.
 - Commit only after team review/approval.
 
+
+## 2026-12-12 - Phase 2: Complete Product UI Redesign
+
+**Status:** Complete and manually verified (frontend prototype). Not committed.
+
+### What changed
+
+- Replaced the old debate-themed landing page and "Argument Arena" UI with a premium, product-style AI assistant experience.
+- Added a new landing page (public/index.html) with: hero, 3D-inspired interactive visual, trust strip, feature cards, how-it-works steps, product showcase, CTA banner, and footer.
+- Added a dedicated chat workspace (public/chat.html) with: sidebar, conversation history list, search, new/clear chat controls, theme toggle, welcome state, suggestion prompts, message bubbles, typing indicator, and composer.
+- Rebuilt shared frontend styles in public/css/style.css (new design system, light/dark themes, animations, responsive rules).
+- Added chat-specific styles in public/css/chat.css.
+- Rebuilt public/js/main.js (theme persistence/toggle, mobile nav, scroll reveal, hero pointer tilt, health-status check, shared toast/copy helpers).
+- Added public/js/chat.js (localStorage conversation state, mock assistant replies, rendering, copy, clear/new chat, sidebar mobile behavior).
+- Replaced public/arena.html with a redirect to chat.html (compatibility for old URL).
+- Removed old prototype files: public/css/arena.css, public/js/arena.js.
+- Updated README.md and docs/architecture.md to match the new UI and prototype boundaries.
+
+### Design/behavior notes
+
+- Brand name kept: **The Devil's Advocate**.
+- User-facing copy avoids debate/argument-arena terminology.
+- Theme toggle supports dark/light modes, persists via localStorage (da-theme), and uses a smooth animated transition (with reduced-motion fallback).
+- Chat responses are **local mock prototypes** only (no Gemini/API calls, no backend chat endpoint).
+
+### Verification (real)
+
+- 
+ode --check public/js/main.js — pass.
+- 
+ode --check public/js/chat.js — pass.
+- Started server with 
+ode server/index.js (PID logged during run) and verified:
+  - GET /api/health => 200 {"status":"ok","message":"The Devil's Advocate server is running."}
+  - GET / => 200
+  - GET /chat.html => 200
+  - GET /arena.html => 200 (redirect page)
+  - GET /css/style.css, /css/chat.css, /js/main.js, /js/chat.js => 200
+- Headless Edge (CDP) landing page check: title/theme/hero/CTA/theme-toggle/footer status present; System ready shown; 15 reveal elements, 2 visible at top; cards=4.
+- Headless Edge mobile (390x844) landing check: no horizontal overflow after fix (hOverflow=0), menu visible, nav collapsed.
+- Headless Edge chat check: suggestion click produced user+assistant messages, title updated, history item created, Ready status shown, New Chat reset to welcome state.
+- Theme persistence check: toggled to light on landing (da-theme=light), navigated to chat and theme remained light.
+
+### Known limitations / next step
+
+- No real AI integration yet (mock responses only).
+- No server-side chat/session endpoints yet.
+- Conversation history is browser-local only.
+- Next: Phase 3 backend/AI integration (design API contract, Gemini adapter in server/ai/, session/service layers, wire chat UI to real responses).
+
+## 2026-12-12 - Phase 4: Conversation Evaluation (with minimal Phase 3 foundation)
+
+**Status:** Implemented and smoke-tested locally with real Gemini (`gemini-3.5-flash-lite`). Not committed.
+
+### Why Phase 3 foundation was included
+- Inspection showed Phase 3 chat backend/frontend wiring was not present in the working tree (only health endpoint + mock chat UI), despite earlier phase notes.
+- Minimal Phase 3 pieces were implemented as prerequisites so Phase 4 could evaluate real server-side chat sessions.
+
+### Files created
+- `server/ai/gemini.js` - Gemini adapter (server-side only). Reads `GEMINI_API_KEY`/`GEMINI_MODEL` from env, generates chat replies, generates structured evaluation JSON, applies timeout and safe error normalization.
+- `server/sessions/sessionManager.js` - in-memory `Map` session store with isolated session IDs, capped history, TTL cleanup.
+- `server/services/promptService.js` - separate chat and evaluation system instructions.
+- `server/services/chatService.js` - chat validation/session orchestration/Gemini call.
+- `server/services/evaluationService.js` - transcript-based evaluation orchestration, schema validation/normalization, insufficient-history checks.
+- `server/routes/chat.js` - chat session/message endpoints.
+- `server/routes/evaluation.js` - evaluation endpoint.
+
+### Files modified
+- `server/index.js` - mounted chat/evaluation routes, JSON body limit, API 404/error handlers.
+- `public/js/chat.js` - replaced mock response flow with backend `fetch` chat flow; added explicit evaluation request/rendering; safe message/report rendering; loading/error states.
+- `public/chat.html` - added "Conversation insights" action and report panel.
+- `public/css/chat.css` - added insights panel/report styles (light/dark/responsive).
+- `.env.example` - added `GEMINI_MODEL` placeholder.
+- `README.md`, `docs/architecture.md`, `docs/development-log.md`, `context.md` - updated to real Phase 4 state.
+
+### New API endpoints
+- `POST /api/chat/session` -> `{ sessionId }`
+- `POST /api/chat` -> `{ sessionId, reply }` (accepts `{ sessionId?, message }`)
+- `POST /api/evaluate` -> structured evaluation JSON for `{ sessionId }`
+
+### Evaluation schema (validated server-side)
+- `strongest_argument`: `{ content, reason, evidence_basis }`
+- `weakest_argument`: `{ content, reason, evidence_basis }`
+- `unsupported_assumptions`: `[{ assumption, why_unsupported }]`
+- `ai_concessions`: `[{ point, context, evidence_basis }]` (empty when no clear concession evidenced)
+- `improvement_suggestions`: `[{ suggestion, rationale }]`
+- `final_assessment`: `{ conclusion, reasoning, confidence_note }`
+
+### Tests performed (actual)
+- Syntax checks: `node --check` on all new/changed server JS and `public/js/chat.js` + `public/js/main.js` -> pass.
+- Real Gemini connectivity (before fix): `gemini-2.5-flash` generateContent -> failed, 404/model-not-found.
+- Real Gemini connectivity (after env model fix): `gemini-3.5-flash-lite` prompt `"Reply with exactly: Gemini connection successful."` -> success, exact match.
+- Local API smoke tests (real server + real Gemini): health 200; create session 201; empty chat message 400 `EMPTY_MESSAGE`; 2-turn chat 200 with replies; evaluate valid session 200 with required keys; unknown session evaluate 404 `SESSION_NOT_FOUND`; insufficient history 400 `INSUFFICIENT_CONVERSATION`; session isolation confirmed (session A evaluation did not contain session B topic).
+- Scenario evaluations (real Gemini): strong reasoning 200; weak reasoning 200; AI-concession scenario 200 (`ai_concessions` count 1, model-judged); user-concedes scenario 200 (`ai_concessions` count 0); low-evidence/neither-convincing scenario 200 with structured evaluation (fresh-server retest).
+- Malformed Gemini JSON: parse/validation/safe-error path implemented in code; not forced end-to-end against a real malformed provider response.
+
+### Not verified
+- Manual browser QA for insights panel in light/dark/mobile.
+- Cross-browser QA.
+- Automated tests.
+
+### Notes / limitations
+- Server sessions are in-memory only (lost on restart).
+- Evaluation quality is model-dependent; schema/shape is validated server-side.
+- No auth/DB/payments; no Phase 5 work.
+## 2026-12-12 - Phase 5A: Same-Chat Memory Recovery
+
+**Status:** Implemented and API-tested locally with real Gemini (`gemini-3.5-flash-lite`). Not committed.
+
+### Problem addressed
+- When a backend session was missing/expired/lost (e.g. server restart), frontend retried by creating a fresh session with only the latest message, losing prior context.
+
+### Files changed
+- `server/sessions/sessionManager.js` - added `restoreSession(sessionId, messages)` to rebuild a missing in-memory session (capped messages).
+- `server/services/chatService.js` - added restore validation (`validateSessionId`, `normalizeHistoryForRestore`), `restoreChatSession()`; rejects invalid roles/content/shape/oversize; allows only `user`/`assistant` roles; keeps most recent 20 messages; added duplicate-user-message guard on retry.
+- `server/routes/chat.js` - added `POST /api/chat/session/restore`.
+- `public/js/chat.js` - on `404 SESSION_NOT_FOUND`, restores prior local history (excluding latest pending user message) via restore endpoint, then retries `/api/chat` once with the same session ID and latest message only; shows clear error if restore fails; avoids duplicate local error notice.
+- `docs/architecture.md` - documented recovery flow and validation limits.
+- `context.md` - updated status/results.
+
+### How restoration works
+1. Frontend sends `/api/chat` with `sessionId` + latest message.
+2. If backend returns `404 SESSION_NOT_FOUND`, frontend posts `/api/chat/session/restore` with same `sessionId` and prior validated messages (latest pending user message excluded).
+3. Backend validates and rebuilds in-memory session.
+4. Frontend retries `/api/chat` once with same `sessionId` + latest message.
+5. If restore fails, frontend shows an explicit error (no silent new-session context loss).
+
+### Duplicate-message prevention
+- Frontend excludes the pending latest user message from restore payload, then sends it once via normal `/api/chat`.
+- Backend skips appending a user message if the last stored message is the same user content (retry safety).
+- Frontend avoids appending the same local error notice twice.
+
+### Tests performed (actual)
+- Syntax checks: `node --check server/sessions/sessionManager.js server/services/chatService.js server/routes/chat.js public/js/chat.js` -> PASS.
+- Normal multi-turn conversation (real Gemini): 3-turn chat remembered "GreenPlate" -> PASS.
+- Missing backend session + restore + follow-up question (real Gemini): 404 -> restore 201 -> follow-up 200 mentioning GreenPlate -> PASS.
+- Backend restart recovery (real restart + API-simulated frontend flow, real Gemini): pre-restart message stored; after restart missing session 404; restore 201 (2 msgs); follow-up "What is the codeword I told you?" -> 200 "ORBIT-7" -> PASS.
+- >20 messages: restore of 25 messages trimmed to 20 (`messageCount:20`) -> PASS. Follow-up reply returned "25" (model saw last restored message) -> PASS.
+- Invalid restore inputs: invalid role `system` 400 `INVALID_HISTORY_ROLE`; empty content 400 `INVALID_HISTORY_MESSAGE`; oversize 2001 chars 400 `MESSAGE_TOO_LONG`; malformed non-array history 400 `INVALID_HISTORY`; missing sessionId 400 `INVALID_SESSION_ID` -> PASS.
+- Separate chat isolation after restore (real Gemini): session A=ALPHA, B=BETA; each recalled only its own codeword -> PASS.
+- Duplicate retry case (API): restored history already containing pending user question, then same question sent -> 200, answer mentioned GAMMA (no duplicate-caused failure) -> PASS.
+
+### Not performed / limitations
+- Real browser click-through QA for the restore flow (frontend wired; API flow verified).
+- True 6-hour TTL expiry wait (missing-session path tested instead).
+- Malformed Gemini response end-to-end forcing.
+- Automated tests.
+- Sessions still in-memory only; if browser-local history is also missing, context cannot be restored.
+## 2026-12-12 - Final MVP readiness pass
+
+**Status:** Complete for current MVP scope (no new features). Not committed.
+
+### Changes
+- `server/services/promptService.js` - refined chat system instruction to answer the latest message directly, use relevant context, avoid forced disagreement/question templates, allow agreement when reasoning is sound, and reduce repetitive/generic responses.
+- `README.md` - updated setup/env/deploy notes and actual MVP limitations.
+
+### Verification (actual)
+- `node --check server/services/promptService.js` -> PASS.
+- Secret scan in source files for key patterns (`GEMINI_API_KEY` usage names / obvious key prefixes) -> no exposed key values found.
+- Live local API check after prompt update (real Gemini): simple question "What is 2+2? Answer in one short sentence." -> "Two plus two equals four." (direct answer). Follow-up opinion question -> direct answer with constructive nuance (no forced template). 
+- Existing app start/health check: `node server/index.js` served locally; `GET /api/health` -> 200 OK.
+
+### Not re-run in this pass
+- Full Phase 4/5A API scenario suite (already executed earlier and recorded above).
+- Manual browser QA (light/dark/mobile/click flows).
+- Automated tests (none exist).
