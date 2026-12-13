@@ -559,5 +559,24 @@ ode server/index.js (PID logged during run) and verified:
 - Headless Chrome against a mock 502 backend returning `{ error: { message: "Mock backend error message" } }`: rendered `Mock backend error message You can try sending your message again.` -> PASS; no `[object Object]` -> PASS.
 
 ### Not performed
-- Commit/push/deployment; live Vercel project still lacks the API entrypoint and Production env vars.
-- Live API verification after deployment.
+- Production env configuration (see next entry).
+
+## 2026-12-14 - Live Vercel deployment
+
+**Status:** Deployed (commit `10d06db`). API routing works live; AI chat blocked by missing Production env vars.
+
+### Deployment
+- Pushed `fix: deploy API on Vercel and show readable chat errors` to `main`.
+- The Vercel project behind `https://the-devils-advocate-2atq.vercel.app/` redeployed automatically; the old `the-devils-advocate.vercel.app` URL still returns `DEPLOYMENT_NOT_FOUND`.
+- The uncommitted Kernel 1.0 popup files were intentionally excluded from the commit.
+
+### Verification (actual)
+- `GET /api/health` -> 200 `{"status":"ok","message":"The Devil's Advocate server is running."}` -> PASS.
+- `POST /api/chat/session` -> 201 with `sessionId` -> PASS.
+- `POST /api/chat` -> 503 `{"error":"Missing GEMINI_API_KEY on server.","code":"MISSING_API_KEY"}` -> routing PASS; env blocked.
+- Live `js/chat.js` contains `readableError` + `safeErrorMessage` -> PASS.
+- Live `chat.html` does not include `kernel-notice` -> PASS (popup still uncommitted).
+
+### Pending
+- Add `GEMINI_API_KEY` (and `GEMINI_MODEL`, `AI_PROVIDER`, `PORT`) to the Vercel project's Production environment.
+- Redeploy, then verify a real live chat reply and `/api/evaluate`.

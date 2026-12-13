@@ -18,9 +18,9 @@
 
 **Kernel 1.0 MVP notice popup: IMPLEMENTED (shared frontend module + styles, headless-browser tested).**
 
-**Vercel deployment fix: IMPLEMENTED LOCALLY (Express app exposed through `api/index.js` + `vercel.json` rewrite; not deployed yet).**
+**Vercel deployment fix: DEPLOYED (commit `10d06db`); live `GET /api/health` returns 200. Production `GEMINI_API_KEY` is not set yet, so live chat returns `503 MISSING_API_KEY`.**
 
-**Chat error rendering fix: IMPLEMENTED AND TESTED LOCALLY (object error payloads no longer render as `[object Object]`).**
+**Chat error rendering fix: DEPLOYED (object error payloads no longer render as `[object Object]`).**
 
 Phase 4 (Conversation Evaluation & Final Assessment) remains implemented (backend + frontend integrated, real Gemini smoke-tested).
 
@@ -28,7 +28,7 @@ Phase 3 code was missing from the working tree at inspection time (only mock cha
 
 ## 3. Current Task
 
-**Vercel API fix and chat error rendering fix complete locally, waiting for Vercel login/link, production env upload, and commit/push.** Cross-chat memory (Phase 5B+) not started.
+**Vercel API fix and chat error rendering fix deployed. Waiting for `GEMINI_API_KEY` (and other env NAMEs) in the Vercel project's Production environment, then redeploy and live chat test.** Cross-chat memory (Phase 5B+) not started.
 
 ## 4. Overall Progress
 
@@ -39,8 +39,9 @@ Phase 3 code was missing from the working tree at inspection time (only mock cha
 - **Phase 4 conversation evaluation (service + endpoint + chat UI report):** 100% implemented, smoke-tested with real Gemini.
 - **Phase 5A same-chat memory recovery (restore endpoint + frontend retry restore):** 100% implemented, API-tested with real Gemini.
 - **Kernel 1.0 MVP notice popup (sessionStorage, shared across pages):** 100% implemented, headless-browser tested.
-- **Vercel API deployment fix (serverless Express wrapper + rewrites):** 100% implemented locally, real-Gemini tested through the serverless handler; waiting for Vercel auth/link + env upload, then commit/push/deploy.
-- **Chat error rendering fix (readable API error messages):** 100% implemented and headless-browser tested (real Gemini flow + mocked object error payload).
+- **Vercel API deployment fix (serverless Express wrapper + rewrites):** deployed (commit `10d06db`); live health endpoint works. Production env vars still missing.
+- **Chat error rendering fix (readable API error messages):** deployed and verified in live `js/chat.js`; local real-Gemini + mocked object-error tests passed.
+- **Live AI chat:** blocked only by missing `GEMINI_API_KEY` in Vercel Production.
 - **Overall MVP:** real chat + on-demand conversation insights + same-chat recovery working locally; needs broader QA/manual browser QA.
 
 ## 5. Completed Features
@@ -238,6 +239,14 @@ Chat error rendering fix (headless Chrome via CDP, actual results):
 - Confirmed no `[object Object]` rendered -> PASS.
 - `node --check public/js/chat.js` -> PASS.
 
+Live deployment after push (actual results, `10d06db`):
+- Commit pushed to `main`; Vercel redeployed `https://the-devils-advocate-2atq.vercel.app/`.
+- `GET /api/health` -> 200 `{"status":"ok","message":"The Devil's Advocate server is running."}` -> PASS.
+- `POST /api/chat/session` -> 201 with `sessionId` -> PASS.
+- `POST /api/chat` -> 503 `{"error":"Missing GEMINI_API_KEY on server.","code":"MISSING_API_KEY"}` -> API routing works; Production env missing.
+- Live `js/chat.js` contains `readableError` and `safeErrorMessage` -> PASS.
+- Live `chat.html` does not include the uncommitted Kernel popup -> PASS (popup remains uncommitted).
+
 Not fully verified:
 - Manual browser QA for evaluation panel visuals/interactions in light+dark and mobile.
 - Cross-browser QA.
@@ -251,6 +260,8 @@ Not fully verified:
 - `ai_concessions` depends on explicit evidence in transcript/model judgment; may miss subtle concessions.
 - Browser local conversation history is local-only (not cross-device).
 - Some pre-existing docs may contain historical Phase 2 wording; this file reflects current verified code state.
+- Vercel Production environment is missing `GEMINI_API_KEY` (and `GEMINI_MODEL`), so live chat returns `MISSING_API_KEY` until configured.
+- The old URL `https://the-devils-advocate.vercel.app/` returns `DEPLOYMENT_NOT_FOUND`; use the 2atq URL.
 
 ## 16. Important Decisions
 
@@ -261,10 +272,9 @@ Not fully verified:
 
 ## 17. Exact Next Steps
 
-1. Run `vercel login`, then `vercel projects ls` and link the folder to the project that owns `https://the-devils-advocate-2atq.vercel.app/` (`vercel link`).
-2. Confirm the linked project's Root Directory is the repo root (so `api/` and `public/` are both deployed).
-3. Run `bash scripts/push-env.sh` (use `D:\github\Git\bin\bash.exe` if bash is not on PATH) to upload Production env NAMEs; confirm with `vercel env ls`.
-4. Commit/push the deployment + error rendering fixes; wait for the Vercel Git deployment.
-5. Test live `GET /api/health`, `POST /api/chat/session`, and a real chat message on `https://the-devils-advocate-2atq.vercel.app/`.
-6. Decide separately whether to commit the still-uncommitted Kernel 1.0 popup changes.
-7. Run broader manual QA for chat/evaluation flows (desktop/mobile, light/dark, keyboard).
+1. In the Vercel project for `https://the-devils-advocate-2atq.vercel.app/`, add Production env vars from local `.env` (`GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_PROVIDER`, `PORT`) via Dashboard or `vercel env add`; never paste the key into chat/docs/git.
+2. Redeploy the project (Dashboard "Redeploy" or `vercel --prod`) so the new env vars take effect. If using CLI, first run `vercel login` and `vercel link`.
+3. Test live `POST /api/chat/session`, then `POST /api/chat` on the 2atq URL and confirm a real assistant reply.
+4. Test live `POST /api/evaluate` after a short conversation.
+5. Decide separately whether to commit the still-uncommitted Kernel 1.0 popup changes.
+6. Run broader manual QA for chat/evaluation flows (desktop/mobile, light/dark, keyboard).
