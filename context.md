@@ -16,13 +16,19 @@
 
 **Phase 5A - Same-Chat Memory Recovery: IMPLEMENTED (backend restore endpoint + frontend recovery flow, API-tested).**
 
+**Kernel 1.0 MVP notice popup: IMPLEMENTED (shared frontend module + styles, headless-browser tested).**
+
+**Vercel deployment fix: IMPLEMENTED LOCALLY (Express app exposed through `api/index.js` + `vercel.json` rewrite; not deployed yet).**
+
+**Chat error rendering fix: IMPLEMENTED AND TESTED LOCALLY (object error payloads no longer render as `[object Object]`).**
+
 Phase 4 (Conversation Evaluation & Final Assessment) remains implemented (backend + frontend integrated, real Gemini smoke-tested).
 
 Phase 3 code was missing from the working tree at inspection time (only mock chat UI + health endpoint existed). As a prerequisite for Phase 4, a minimal Phase 3 foundation was restored/implemented: Gemini adapter, in-memory session store, chat service/routes, and frontend chat wiring to the backend.
 
 ## 3. Current Task
 
-**Phase 5A implementation complete pending review.** Cross-chat memory (Phase 5B+) not started.
+**Vercel API fix and chat error rendering fix complete locally, waiting for Vercel login/link, production env upload, and commit/push.** Cross-chat memory (Phase 5B+) not started.
 
 ## 4. Overall Progress
 
@@ -32,12 +38,16 @@ Phase 3 code was missing from the working tree at inspection time (only mock cha
 - **Phase 3 minimal chat foundation (Gemini + sessions + chat API + frontend wiring):** 100% implemented, smoke-tested with real Gemini.
 - **Phase 4 conversation evaluation (service + endpoint + chat UI report):** 100% implemented, smoke-tested with real Gemini.
 - **Phase 5A same-chat memory recovery (restore endpoint + frontend retry restore):** 100% implemented, API-tested with real Gemini.
+- **Kernel 1.0 MVP notice popup (sessionStorage, shared across pages):** 100% implemented, headless-browser tested.
+- **Vercel API deployment fix (serverless Express wrapper + rewrites):** 100% implemented locally, real-Gemini tested through the serverless handler; waiting for Vercel auth/link + env upload, then commit/push/deploy.
+- **Chat error rendering fix (readable API error messages):** 100% implemented and headless-browser tested (real Gemini flow + mocked object error payload).
 - **Overall MVP:** real chat + on-demand conversation insights + same-chat recovery working locally; needs broader QA/manual browser QA.
 
 ## 5. Completed Features
 
 Backend/runtime:
 - Express server (`server/index.js`) loads `.env`, serves `public/`, parses JSON (`32kb` limit), mounts routes, returns JSON API 404/errors.
+- Vercel deployment: `server/app.js` exports a `createApp()` factory; `server/index.js` starts it locally; `api/index.js` exports it as a Vercel serverless function without static middleware; `vercel.json` rewrites `/api/*` to `/api/index` and sets `maxDuration: 60`.
 - Health endpoint: `GET /api/health` returns `{"status":"ok","message":"The Devil's Advocate server is running."}`.
 
 Phase 3 backend (minimal foundation):
@@ -56,12 +66,14 @@ Frontend:
 - Landing page preserved (`public/index.html`).
 - Chat UI preserved (`public/chat.html`, `public/css/*`, shared JS) with real backend wiring in `public/js/chat.js`.
 - Chat now uses `fetch` to `/api/chat` (and creates/reuses server session IDs per conversation). Mock response generator removed from active flow.
+- Frontend API errors are normalized in `public/js/chat.js`: `readableError()` extracts a string from `{ error: "..." }`, `{ error: { message } }`, or `data.message`; `safeErrorMessage()` replaces missing/`[object Object]` errors with a safe fallback. Used by chat, session restore, and evaluation error paths.
 - Explicit "Conversation insights" action added to chat top bar; calls `/api/evaluate` only when requested; shows loading/error/report panel; renders structured report sections safely.
 - Conversation history still stored in browser localStorage; server session IDs/evaluation payload cached per local conversation.
+- MVP notice popup (`public/js/kernel-notice.js` + styles in `public/css/style.css`): explains login/signup are not part of the Kernel 1.0 MVP; shown on first load per tab, dismissed via CTA, close icon, backdrop, or Escape; dismissal stored in `sessionStorage` key `kernelNoticeDismissed`. Included on both `index.html` and `chat.html` so it does not reappear when navigating between pages in the same tab.
 
 ## 6. Features Currently Being Implemented
 
-None (stop after Phase 5A implementation/testing/docs update).
+None (Kernel 1.0 MVP notice popup implemented and tested; awaiting review).
 
 ### Phase 5A (same-chat memory recovery) added
 - `POST /api/chat/session/restore` rebuilds an in-memory session from validated prior messages when a session is missing.
@@ -91,8 +103,14 @@ project_mvp/
   README.md
   .env.example
   package.json
+  vercel.json
+  api/
+    index.js
+  scripts/
+    push-env.sh
   server/
     index.js
+    app.js
     ai/
       gemini.js
     routes/
@@ -114,6 +132,7 @@ project_mvp/
     css/chat.css
     js/main.js
     js/chat.js
+    js/kernel-notice.js
   docs/
     architecture.md
     development-log.md
@@ -123,7 +142,11 @@ project_mvp/
 
 | File | Responsibility |
 |---|---|
-| `server/index.js` | Express startup/config/static/routes/errors |
+| `server/index.js` | Local Express startup (loads `.env`, listens) |
+| `server/app.js` | Express app factory (routes/static/errors) shared by local + Vercel |
+| `api/index.js` | Vercel serverless entrypoint exporting the Express app |
+| `vercel.json` | Vercel `/api/*` rewrite and function duration |
+| `scripts/push-env.sh` | Uploads `.env` NAMEs to Vercel Production without printing values |
 | `server/ai/gemini.js` | Gemini adapter (chat + structured evaluation) |
 | `server/sessions/sessionManager.js` | In-memory isolated session/message store |
 | `server/services/chatService.js` | Chat validation/orchestration |
@@ -132,6 +155,7 @@ project_mvp/
 | `server/routes/evaluation.js` | Evaluation API endpoint |
 | `public/js/chat.js` | Chat UI, backend calls, evaluation UI rendering |
 | `public/chat.html` | Chat UI including insights panel/action |
+| `public/js/kernel-notice.js` | Kernel 1.0 MVP notice popup (sessionStorage, accessibility, focus trap) |
 
 ## 10. Tech Decisions / Constraints
 
@@ -188,10 +212,36 @@ Failure handling checks:
 - Gemini API failure category observed (real request): wrong model -> 404 / model-not-found category during earlier connectivity diagnosis.
 - Malformed Gemini JSON handling: code path implemented (parse/validation + safe error) but not forced end-to-end with a real malformed provider response.
 
+Kernel 1.0 MVP notice popup (headless Chrome via CDP, actual results):
+- First visit in a new tab shows popup; exact required copy present; dialog semantics present; background scroll locked -> PASS.
+- CTA dismisses; sessionStorage `kernelNoticeDismissed=true`; background scrolling restored -> PASS.
+- Refresh, landing -> chat, and chat -> landing keep popup dismissed -> PASS.
+- Separate new tab shows popup again; Escape dismisses; close icon dismisses; backdrop click dismisses; clicking inside does not dismiss; Tab focus stays trapped -> PASS.
+- Light and dark themes both show popup; mobile viewport (375x667) popup fits within viewport -> PASS.
+- `node --check public/js/kernel-notice.js` -> PASS.
+- Server static serving: `GET /`, `GET /chat.html`, `GET /js/kernel-notice.js`, `GET /api/health` all 200 -> PASS.
+
+Vercel deployment fix (local, actual results):
+- `node --check` on `server/app.js`, `server/index.js`, `api/index.js`, `server/ai/gemini.js`, `server/services/chatService.js`, `server/services/evaluationService.js` -> PASS.
+- Local normal server (`node server/index.js` on temp port): `/api/health` -> ok, `/` -> 200 -> PASS.
+- Simulated Vercel handler (`http.createServer` with `api/index.js` default export): `/api/health` -> ok, `/api/chat/session` -> 201-style session, `/api/chat` -> real Gemini reply `deployment test ok` -> PASS.
+- `vercel.json` parses as valid JSON -> PASS.
+- `npm run build --if-present` -> exit 0 (project has no build step).
+- `bash -n scripts/push-env.sh` -> PASS (via Git Bash at `D:\github\Git\bin\bash.exe`); script line endings forced to LF via `.gitattributes`.
+- Live deployed site before fix: `/api/health` and `/api/chat/session` return 404 (Vercel static only) -> confirmed root cause.
+- Live `https://the-devils-advocate-2atq.vercel.app/` re-check: `/api`, `/api/index`, `/api/chat`, `/api/evaluate`, `/api/chat/session/restore` all 404; POST `/api/chat` with `Accept: application/json` returns `{"error":{"code":"404","message":"The page could not be found"}}` -> exact source of `[object Object]` after `new Error(data.error)` coercion.
+- Old URL `https://the-devils-advocate.vercel.app/` now returns Vercel `DEPLOYMENT_NOT_FOUND`; active static deployment observed at the 2atq URL.
+
+Chat error rendering fix (headless Chrome via CDP, actual results):
+- Full local browser flow against normal Express server + real Gemini: user message sent, assistant reply `deployment test ok` rendered -> PASS.
+- Mock backend returning `{ error: { message: "Mock backend error message" } }` with status 502: chat rendered `Mock backend error message You can try sending your message again.` -> PASS.
+- Confirmed no `[object Object]` rendered -> PASS.
+- `node --check public/js/chat.js` -> PASS.
+
 Not fully verified:
 - Manual browser QA for evaluation panel visuals/interactions in light+dark and mobile.
 - Cross-browser QA.
-- Automated tests (none).
+- Automated tests (none committed; popup verified with a temporary headless-browser script).
 
 ## 15. Known Issues / Limitations
 
@@ -209,14 +259,12 @@ Not fully verified:
 - Used `GEMINI_MODEL` env var; switched local config to `gemini-3.5-flash-lite` after real 404 diagnosis for old model.
 - Did not expose API key or raw provider errors.
 
-## 17. Exact Next Steps (Phase 3 - after approval)
+## 17. Exact Next Steps
 
-1. Design and document chat API contract (`POST /api/chat` or equivalent) before coding.
-2. Add `.env` locally with Gemini key (never commit).
-3. Implement `server/ai/` Gemini adapter behind a small interface.
-4. Implement `server/sessions/` in-memory isolated session store.
-5. Implement `server/services/` chat orchestration/prompt shaping.
-6. Add route handler in `server/routes/` and mount in `server/index.js`.
-7. Replace mock response logic in `public/js/chat.js` with backend fetch + loading/error handling.
-8. Verify end-to-end with real commands and document results.
-9. Only after approval: commit/push.
+1. Run `vercel login`, then `vercel projects ls` and link the folder to the project that owns `https://the-devils-advocate-2atq.vercel.app/` (`vercel link`).
+2. Confirm the linked project's Root Directory is the repo root (so `api/` and `public/` are both deployed).
+3. Run `bash scripts/push-env.sh` (use `D:\github\Git\bin\bash.exe` if bash is not on PATH) to upload Production env NAMEs; confirm with `vercel env ls`.
+4. Commit/push the deployment + error rendering fixes; wait for the Vercel Git deployment.
+5. Test live `GET /api/health`, `POST /api/chat/session`, and a real chat message on `https://the-devils-advocate-2atq.vercel.app/`.
+6. Decide separately whether to commit the still-uncommitted Kernel 1.0 popup changes.
+7. Run broader manual QA for chat/evaluation flows (desktop/mobile, light/dark, keyboard).

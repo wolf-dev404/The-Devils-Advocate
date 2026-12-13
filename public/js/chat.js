@@ -369,6 +369,22 @@
   }
   function removeTypingIndicator() { const el = document.getElementById("typing-message"); if (el) el.remove(); }
 
+  function readableError(data, fallback) {
+    if (!data || typeof data !== "object") return fallback;
+    const source = data.error != null ? data.error : data.message;
+    const message = typeof source === "string"
+      ? source
+      : source && typeof source === "object"
+        ? source.message || source.error || source.msg
+        : "";
+    return typeof message === "string" && message.trim() ? message.trim() : fallback;
+  }
+
+  function safeErrorMessage(error, fallback) {
+    const message = error && typeof error.message === "string" ? error.message.trim() : "";
+    return message && message !== "[object Object]" ? message : fallback;
+  }
+
   async function apiRequest(url, payload) {
     const response = await fetch(url, {
       method: "POST",
@@ -378,7 +394,7 @@
     let data = null;
     try { data = await response.json(); } catch (_) { data = null; }
     if (!response.ok) {
-      const err = new Error((data && data.error) || "The request could not be completed.");
+      const err = new Error(readableError(data, "The request could not be completed."));
       err.status = response.status;
       err.code = data && data.code;
       throw err;
@@ -431,9 +447,7 @@
           }
         } catch (restoreError) {
           const err = new Error(
-            (restoreError && restoreError.message)
-              ? "Could not restore the previous conversation context. " + restoreError.message
-              : "Could not restore the previous conversation context. Please try again."
+            "Could not restore the previous conversation context. " + safeErrorMessage(restoreError, "Please try again.")
           );
           err.code = restoreError?.code || "SESSION_RESTORE_FAILED";
           err.status = restoreError?.status;
@@ -493,7 +507,7 @@
       updateComposerState();
     } catch (error) {
       removeTypingIndicator();
-      const message = error && error.message ? error.message : "Something went wrong. Please try again.";
+      const message = safeErrorMessage(error, "Something went wrong. Please try again.");
       window.DA.showToast(message);
       if (activeId === convoId) {
         const target = conversations.find((c) => c.id === convoId) || convo;
@@ -653,7 +667,7 @@
       if (activeId === target.id) renderEvaluation();
       window.DA.showToast("Conversation insights ready");
     } catch (error) {
-      const message = error && error.message ? error.message : "Could not generate the evaluation.";
+      const message = safeErrorMessage(error, "Could not generate the evaluation.");
       if (reportBody) reportBody.innerHTML = '<div class="insights-error"><p class="insights-error__title">Could not generate insights</p><p>' + escapeHtml(message) + '</p></div>';
       if (reportMeta) reportMeta.textContent = "Try again after another message or two.";
       window.DA.showToast(message);

@@ -473,3 +473,91 @@ ode server/index.js (PID logged during run) and verified:
 - Full Phase 4/5A API scenario suite (already executed earlier and recorded above).
 - Manual browser QA (light/dark/mobile/click flows).
 - Automated tests (none exist).
+
+## 2026-12-13 - Kernel 1.0 MVP notice popup
+
+**Status:** Implemented and headless-browser tested. Not committed.
+
+### Changes
+- `public/js/kernel-notice.js` (new) - shared popup module: renders the Kernel 1.0 MVP notice, shows once per tab using `sessionStorage` key `kernelNoticeDismissed`, supports CTA/close/backdrop/Escape dismissal, locks background scroll, restores focus, traps Tab focus, and respects `prefers-reduced-motion`.
+- `public/css/style.css` - added popup styles using existing design tokens: translucent blurred backdrop, themed surface (light/dark), rounded corners, soft shadow, fade + scale entrance, responsive mobile layout, close icon and existing `.btn-primary` CTA.
+- `public/index.html` and `public/chat.html` - load `js/kernel-notice.js` with `defer` so the notice appears on first visit to either page and stays dismissed across navigation within the same tab.
+- `context.md` - updated current status, structure, important files, and test results.
+
+### Behaviour
+- Visibility is controlled only by `sessionStorage` (`kernelNoticeDismissed`), never localStorage, cookies, or the backend.
+- Because `index.html` and `chat.html` are separate documents, the shared sessionStorage key prevents the popup from reappearing when navigating between them in the same tab.
+- A new tab has its own sessionStorage, so the popup appears again there.
+- No changes to landing content, chat UI, Gemini integration, backend, or session/conversation logic.
+
+### Verification (actual)
+- `node --check public/js/kernel-notice.js` -> PASS.
+- Local server static checks: `GET /`, `GET /chat.html`, `GET /js/kernel-notice.js`, `GET /api/health` -> all 200.
+- Temporary headless Chrome (CDP) checks -> ALL PASS:
+  - First visit shows popup; exact copy, dialog ARIA attributes, scroll lock confirmed.
+  - CTA dismissal sets `kernelNoticeDismissed=true` and restores scrolling.
+  - Refresh and landing/chat navigation keep it dismissed.
+  - New tab shows it again; Escape, close icon, and backdrop click dismiss; inside clicks do not; Tab focus stays trapped.
+  - Light and dark themes both render the popup; 375x667 mobile viewport fits the dialog.
+
+### Not performed
+- Manual visual QA in a real browser (visual polish only).
+- Cross-browser QA beyond Chrome.
+- Committed automated test suite (temporary script was not added to the repo).
+
+## 2026-12-13 - Vercel API deployment fix
+
+**Status:** Implemented and locally tested. Not committed/deployed. Waiting on Vercel login/link and production env upload.
+
+### Problem
+- The live site `https://the-devils-advocate.vercel.app/` served the static frontend, but `/api/health` and `/api/chat/session` returned Vercel `404 NOT_FOUND`.
+- Root cause: the app was only an Express long-running server (`server/index.js`); Vercel had no serverless API entrypoint, so the frontend had no backend to call.
+
+### Changes
+- `server/app.js` (new): exports `createApp({ serveStatic })` with JSON parsing, optional static serving, API routes, JSON 404, and error handling.
+- `server/index.js`: now only loads `.env` and starts the shared app locally.
+- `api/index.js` (new): Vercel Node handler exporting the Express app with `serveStatic: false` and `maxDuration: 60`.
+- `vercel.json` (new): rewrites `/api/*` to `/api/index` and sets the function duration.
+- `server/ai/gemini.js`, `server/services/chatService.js`, `server/services/evaluationService.js`: missing-key errors now name `GEMINI_API_KEY` only (no value).
+- `.gitignore`: added `.vercel/`.
+- `.gitattributes`: forced LF for `*.sh`.
+- `.env.example`: lists all variable NAMEs with empty values.
+- `scripts/push-env.sh` (new): reads `.env`, skips blanks/comments, handles quoted values and values containing `=`, replaces each Production env var via `vercel env rm` + `vercel env add`, and prints only `NAME ok`/`NAME failed`.
+
+### Verification (actual)
+- `node --check` on all changed server/API JS -> PASS.
+- Local normal server on a temp port: `/api/health` -> ok, `/` -> 200 -> PASS.
+- Simulated Vercel handler (`http.createServer` with `api/index.js` export): health ok, session created, `/api/chat` returned a real Gemini reply `deployment test ok` -> PASS.
+- `vercel.json` valid JSON -> PASS.
+- `npm run build --if-present` -> exit 0 (no build step).
+- `bash -n scripts/push-env.sh` -> PASS (Git Bash). Script kept LF via `.gitattributes`.
+- Live pre-fix API check: `GET /api/health` -> 404, `POST /api/chat/session` -> 404 -> confirms missing serverless backend.
+
+### Not performed
+- Vercel login/link (CLI not authenticated; no `.vercel/project.json`).
+- Production env upload and `vercel env ls` verification.
+- Commit/push/deployment/live API tests.
+- The still-uncommitted Kernel 1.0 popup changes were left untouched/uncommitted.
+
+## 2026-12-14 - Chat error rendering fix (`[object Object]`)
+
+**Status:** Implemented and locally tested. Not committed/deployed.
+
+### Problem
+- Deployed chat showed `[object Object] You can try sending your message again.` instead of a readable failure.
+- Live diagnosis of `https://the-devils-advocate-2atq.vercel.app/`: every `/api/*` path returned Vercel 404, and `POST /api/chat` with `Accept: application/json` returned `{"error":{"code":"404","message":"The page could not be found"}}`.
+- The frontend passed that error object directly into `new Error(...)`, which coerces an object to the string `[object Object]`.
+- The old URL `https://the-devils-advocate.vercel.app/` now returns `DEPLOYMENT_NOT_FOUND`; the 2atq URL is the active static deployment.
+- The primary issue remains that the active Vercel deployment has no serverless backend, so the frontend has nothing to call.
+
+### Changes
+- `public/js/chat.js`: added `readableError()` (string error, nested `{ error: { message } }`, or `data.message`) and `safeErrorMessage()` (fallback for missing/`[object Object]` messages); used in chat send, session restore, and evaluation error paths.
+
+### Verification (actual)
+- `node --check public/js/chat.js` -> PASS.
+- Headless Chrome full local flow against the normal Express server with real Gemini: chat reply `deployment test ok` rendered -> PASS.
+- Headless Chrome against a mock 502 backend returning `{ error: { message: "Mock backend error message" } }`: rendered `Mock backend error message You can try sending your message again.` -> PASS; no `[object Object]` -> PASS.
+
+### Not performed
+- Commit/push/deployment; live Vercel project still lacks the API entrypoint and Production env vars.
+- Live API verification after deployment.

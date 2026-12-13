@@ -24,7 +24,7 @@ function hasApiKey() {
 
 function getClient() {
   if (!hasApiKey()) {
-    const error = new Error("Missing Gemini API key.");
+    const error = new Error("Missing GEMINI_API_KEY on server.");
     error.code = "MISSING_API_KEY";
     throw error;
   }
@@ -53,7 +53,7 @@ function normalizeError(error) {
   const message = String(error?.message || "").toLowerCase();
 
   if (error?.code === "MISSING_API_KEY") {
-    return { code: "MISSING_API_KEY", status: 503, publicMessage: "The AI service is not configured yet. Please add the server API key and try again." };
+    return { code: "MISSING_API_KEY", status: 503, publicMessage: "Missing GEMINI_API_KEY on server." };
   }
   if (error?.code === "TIMEOUT") {
     return { code: "TIMEOUT", status: 504, publicMessage: "The AI service took too long to respond. Please try again." };

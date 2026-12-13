@@ -224,7 +224,7 @@ function buildEvaluationPrompt(transcript) {
 
 async function evaluateConversation({ sessionId }) {
   if (!hasApiKey()) {
-    throw makeError("MISSING_API_KEY", 503, "The AI service is not configured yet. Please add the server API key and try again.");
+    throw makeError("MISSING_API_KEY", 503, "Missing GEMINI_API_KEY on server.");
   }
 
   const session = ensureSession(sessionId);

@@ -115,7 +115,7 @@ async function handleChatMessage({ sessionId, message }) {
   validateMessage(cleanMessage);
 
   if (!hasApiKey()) {
-    throw makeError("MISSING_API_KEY", 503, "The AI service is not configured yet. Please add the server API key and try again.");
+    throw makeError("MISSING_API_KEY", 503, "Missing GEMINI_API_KEY on server.");
   }
 
   let activeSessionId = typeof sessionId === "string" && sessionId.trim() ? sessionId.trim() : "";
